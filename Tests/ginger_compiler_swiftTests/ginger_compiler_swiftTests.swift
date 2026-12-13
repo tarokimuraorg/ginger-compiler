@@ -1,4 +1,5 @@
 import Testing
+import Foundation
 @testable import ginger_compiler_swift
 
 @Test
@@ -225,6 +226,143 @@ func typeChecksIntDeclaration() throws {
 @Test
 func rejectsUnsupportedType() throws {
     let tokens = try Lexer.tokenize("var x:Banana=1+2")
+    let statement = try Parser.parseStatement(tokens)
+
+    #expect(throws: TypeCheckError.self) {
+        try TypeChecker.check(statement)
+    }
+}
+
+@Test
+func generatesLLVMIRForAddition() throws {
+    let tokens = try Lexer.tokenize("var x: Int = 1 + 2")
+    let statement = try Parser.parseStatement(tokens)
+
+    try TypeChecker.check(statement)
+
+    let ir = try LLVMIRGenerator.generate(statement)
+
+    #expect(ir.contains("%sum = add i64 1, 2"))
+    #expect(ir.contains("icmp sgt i64 %sum, 9007199254740991"))
+    #expect(ir.contains("icmp slt i64 %sum, -9007199254740991"))
+}
+
+@Test
+func writesLLVMIRToFile() throws {
+    let tokens = try Lexer.tokenize("var x: Int = 1 + 2")
+    let statement = try Parser.parseStatement(tokens)
+
+    try TypeChecker.check(statement)
+
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString)
+        .appendingPathExtension("ll")
+
+    defer {
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    try LLVMIRGenerator.write(statement, to: url)
+
+    let contents = try String(contentsOf: url, encoding: .utf8)
+
+    #expect(contents.contains("define i32 @main()"))
+    #expect(contents.contains("%sum = add i64 1, 2"))
+}
+
+@Test
+func generatesLLVMIRForChainedAddition() throws {
+    let tokens = try Lexer.tokenize("var x: Int = 1 + 2 + 3")
+    let statement = try Parser.parseStatement(tokens)
+
+    try TypeChecker.check(statement)
+
+    let ir = try LLVMIRGenerator.generate(statement)
+
+    #expect(ir.contains("%sum0 = add i64 1, 2"))
+    #expect(ir.contains("%sum1 = add i64 %sum0, 3"))
+}
+
+@Test
+func executesGeneratedLLVMIR() throws {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString)
+
+    try FileManager.default.createDirectory(
+        at: directory,
+        withIntermediateDirectories: true
+    )
+
+    defer {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    let cases: [(source: String, expected: Int32)] = [
+        ("var x:Int=1+2+3", 0),
+        ("var x:Int=9007199254740991+1+0", 1)
+    ]
+
+    for (index, testCase) in cases.enumerated() {
+        let tokens = try Lexer.tokenize(testCase.source)
+        let statement = try Parser.parseStatement(tokens)
+
+        try TypeChecker.check(statement)
+
+        let irURL = directory
+            .appendingPathComponent("case\(index).ll")
+
+        let executableURL = directory
+            .appendingPathComponent("case\(index)")
+
+        try LLVMIRGenerator.write(statement, to: irURL)
+
+        let compiler = Process()
+        compiler.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+        compiler.arguments = [
+            "clang",
+            irURL.path,
+            "-o",
+            executableURL.path
+        ]
+
+        try compiler.run()
+        compiler.waitUntilExit()
+
+        #expect(compiler.terminationStatus == 0)
+
+        guard compiler.terminationStatus == 0 else {
+            continue
+        }
+
+        let program = Process()
+        program.executableURL = executableURL
+
+        try program.run()
+        program.waitUntilExit()
+
+        #expect(program.terminationStatus == testCase.expected)
+    }
+}
+
+@Test
+func rejectsOutOfRangeIntLiteral() throws {
+    let tokens = try Lexer.tokenize(
+        "var x: Int = 9007199254740992"
+    )
+
+    let statement = try Parser.parseStatement(tokens)
+
+    #expect(throws: TypeCheckError.self) {
+        try TypeChecker.check(statement)
+    }
+}
+
+@Test
+func rejectsOutOfRangeLiteralInsideAddition() throws {
+    let tokens = try Lexer.tokenize(
+        "var x: Int = 1 + 9007199254740992"
+    )
+
     let statement = try Parser.parseStatement(tokens)
 
     #expect(throws: TypeCheckError.self) {
