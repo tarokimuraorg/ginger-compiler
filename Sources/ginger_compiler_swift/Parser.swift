@@ -1,0 +1,66 @@
+//
+//  Parser.swift
+//  ginger-compiler-swift
+//
+//  Created by tarokimuraorg on 2026/12/13.
+//
+
+enum ParserError: Error {
+    case expectedInteger
+    case unexpectedToken
+}
+
+struct Parser {
+    
+    static func parseExpression(_ tokens: [Token]) throws -> Expression {
+        guard let first = tokens.first,
+              case let .integer(value) = first else {
+            throw ParserError.expectedInteger
+        }
+
+        var expression = Expression.integer(value)
+        var position = 1
+
+        while position < tokens.count {
+            guard tokens[position] == .symbol("+") else {
+                throw ParserError.unexpectedToken
+            }
+
+            position += 1
+
+            guard position < tokens.count,
+                  case let .integer(rhs) = tokens[position] else {
+                throw ParserError.expectedInteger
+            }
+
+            expression = .addition(
+                expression,
+                .integer(rhs)
+            )
+
+            position += 1
+        }
+
+        return expression
+    }
+    
+    static func parseStatement(_ tokens: [Token]) throws -> Statement {
+        guard tokens.count >= 6,
+              tokens[0] == .keywordVar,
+              case let .identifier(name) = tokens[1],
+              tokens[2] == .symbol(":"),
+              case let .identifier(typeName) = tokens[3],
+              tokens[4] == .symbol("=") else {
+            throw ParserError.unexpectedToken
+        }
+
+        let valueTokens = Array(tokens.dropFirst(5))
+        let value = try parseExpression(valueTokens)
+
+        return .variableDeclaration(
+            name: name,
+            typeName: typeName,
+            value: value
+        )
+    }
+}
