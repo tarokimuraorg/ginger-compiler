@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import ginger_compiler_swift
+@testable import ginger_compiler
 
 @Test
 func tokenEquality() {
