@@ -1,6 +1,6 @@
 //
 //  AST.swift
-//  ginger-compiler-swift
+//  ginger-compiler
 //
 //  Created by tarokimuraorg on 2026/12/13.
 //
