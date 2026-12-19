@@ -1,0 +1,3 @@
+extension Ginger {
+    enum IR {}
+}
