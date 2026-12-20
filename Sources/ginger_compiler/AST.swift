@@ -6,7 +6,7 @@
 //
 
 indirect enum Expression: Equatable {
-    case integer(Int64)
+    case integer(Swift.String)
     case addition(Expression, Expression)
 }
 

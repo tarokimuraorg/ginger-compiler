@@ -12,13 +12,13 @@ enum ParserError: Error {
 
 struct Parser {
     
-    static func parseExpression(_ tokens: [Token]) throws -> Expression {
+    static func parseExpression(_ tokens: [Ginger.Token]) throws -> Expression {
         guard let first = tokens.first,
-              case let .integer(value) = first else {
+              case let .integer(spelling) = first else {
             throw ParserError.expectedInteger
         }
 
-        var expression = Expression.integer(value)
+        var expression = Expression.integer(spelling)
         var position = 1
 
         while position < tokens.count {
@@ -29,13 +29,13 @@ struct Parser {
             position += 1
 
             guard position < tokens.count,
-                  case let .integer(rhs) = tokens[position] else {
+                  case let .integer(rhsSpelling) = tokens[position] else {
                 throw ParserError.expectedInteger
             }
 
             expression = .addition(
                 expression,
-                .integer(rhs)
+                .integer(rhsSpelling)
             )
 
             position += 1
@@ -44,7 +44,13 @@ struct Parser {
         return expression
     }
     
-    static func parseStatement(_ tokens: [Token]) throws -> Statement {
+    static func parseStatement(_ tokens: [Ginger.Token]) throws -> Statement {
+        guard let first = tokens.firstIndex(where: { $0 != .newline }),
+              let last = tokens.lastIndex(where: { $0 != .newline }) else {
+            throw ParserError.unexpectedToken
+        }
+
+        let tokens = Array(tokens[first...last])
         guard tokens.count >= 6,
               tokens[0] == .keywordVar,
               case let .identifier(name) = tokens[1],
