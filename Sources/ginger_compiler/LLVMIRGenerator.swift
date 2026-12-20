@@ -1,22 +1,20 @@
 import Foundation
 
-enum IRGenerationError: Error {
-    case unsupportedExpression
-    case integerOutOfRange
-}
-
 struct LLVMIRGenerator {
 
-    static func generate(_ statement: Statement) throws -> String {
-        guard case let .variableDeclaration(_, typeName, value) = statement,
-              typeName == "Int" else {
-            throw IRGenerationError.unsupportedExpression
+    static func generate(_ statement: Ginger.CheckedStatement) throws -> String {
+        switch statement {
+        case let .variableDeclaration(_, value):
+            return generateExpression(value)
         }
+    }
+
+    private static func generateExpression(_ value: Ginger.CheckedExpression) -> String {
 
         let numberedNames = countAdditions(value) > 1
         var emitter = IREmitter(numberedNames: numberedNames)
 
-        _ = try emitter.emit(value)
+        _ = emitter.emit(value)
 
         let instructions = emitter.lines.joined(separator: "\n")
 
@@ -35,7 +33,7 @@ struct LLVMIRGenerator {
         """
     }
 
-    static func write(_ statement: Statement, to url: URL) throws {
+    static func write(_ statement: Ginger.CheckedStatement, to url: URL) throws {
         let ir = try generate(statement)
 
         try ir.write(
@@ -45,7 +43,7 @@ struct LLVMIRGenerator {
         )
     }
 
-    private static func countAdditions(_ expression: Expression) -> Int {
+    private static func countAdditions(_ expression: Ginger.CheckedExpression) -> Int {
         switch expression {
         case .integer:
             return 0
@@ -62,21 +60,15 @@ private struct IREmitter {
     var lines: [String] = []
     private var nextIndex = 0
 
-    mutating func emit(_ expression: Expression) throws -> String {
+    mutating func emit(_ expression: Ginger.CheckedExpression) -> String {
         switch expression {
 
         case let .integer(value):
-            let limit: Int64 = 9_007_199_254_740_991
-
-            guard (-limit...limit).contains(value) else {
-                throw IRGenerationError.integerOutOfRange
-            }
-
-            return String(value)
+            return String(value.rawValue)
 
         case let .addition(left, right):
-            let lhs = try emit(left)
-            let rhs = try emit(right)
+            let lhs = emit(left)
+            let rhs = emit(right)
 
             let index = nextIndex
             nextIndex += 1
@@ -85,8 +77,8 @@ private struct IREmitter {
             let result = "%sum\(suffix)"
 
             lines.append("    \(result) = add i64 \(lhs), \(rhs)")
-            lines.append("    %too_high\(suffix) = icmp sgt i64 \(result), 9007199254740991")
-            lines.append("    %too_low\(suffix) = icmp slt i64 \(result), -9007199254740991")
+            lines.append("    %too_high\(suffix) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
+            lines.append("    %too_low\(suffix) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
             lines.append("    %invalid\(suffix) = or i1 %too_high\(suffix), %too_low\(suffix)")
             lines.append("    br i1 %invalid\(suffix), label %overflow, label %next\(index)")
             lines.append("next\(index):")

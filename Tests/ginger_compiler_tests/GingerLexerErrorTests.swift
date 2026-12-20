@@ -14,8 +14,8 @@ struct GingerLexerErrorTests {
     }
 
     @Test(arguments: [
-        ("\r\n01", 2), ("00", 0), ("01", 0), ("1 + 01", 4), ("9223372036854775808", 0),
-        ("//あ\n01", 6), ("x=" + String(repeating: "9", count: 4096), 2),
+        ("\r\n01", 2), ("00", 0), ("01", 0), ("1 + 01", 4), ("001", 0), ("00123", 0),
+        ("//あ\n01", 6), ("x=012345", 2),
     ])
     func reportsIntegerStart(_ source: String, _ offset: Int) {
         #expect(throws: Ginger.LexerError.invalidInteger(offset: offset)) {

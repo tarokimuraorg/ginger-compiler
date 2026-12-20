@@ -5,39 +5,39 @@
 //  Created by tarokimuraorg on 2026/12/13.
 //
 
-enum TypeCheckError: Error {
+enum TypeCheckError: Error, Equatable {
     case unsupportedType(String)
-    case integerLiteralOutOfRange(Int64)
+    case integerLiteralOutOfRange(Swift.String)
 }
 
 struct TypeChecker {
 
-    static func check(_ statement: Statement) throws {
+    static func check(_ statement: Statement) throws -> Ginger.CheckedStatement {
         switch statement {
-        case let .variableDeclaration(_, typeName, value):
+        case let .variableDeclaration(name, typeName, value):
             guard typeName == "Int" else {
                 throw TypeCheckError.unsupportedType(typeName)
             }
 
-            try checkExpression(value)
+            return .variableDeclaration(name: name, value: try checkExpression(value))
         }
     }
 
     private static func checkExpression(
         _ expression: Expression
-    ) throws {
+    ) throws -> Ginger.CheckedExpression {
         switch expression {
-
-        case let .integer(value):
-            let limit: Int64 = 9_007_199_254_740_991
-
-            guard (-limit...limit).contains(value) else {
-                throw TypeCheckError.integerLiteralOutOfRange(value)
+        case let .integer(spelling):
+            guard let rawValue = Swift.Int64(spelling),
+                  let value = Ginger.Int(rawValue) else {
+                throw TypeCheckError.integerLiteralOutOfRange(spelling)
             }
+            return .integer(value)
 
         case let .addition(left, right):
-            try checkExpression(left)
-            try checkExpression(right)
+            let lhs = try checkExpression(left)
+            let rhs = try checkExpression(right)
+            return .addition(lhs, rhs)
         }
     }
 }

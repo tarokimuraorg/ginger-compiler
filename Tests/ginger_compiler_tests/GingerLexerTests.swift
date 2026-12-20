@@ -17,7 +17,7 @@ struct GingerLexerTests {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
         #expect(tokens == [
             .keywordVar, .identifier("x"), .symbol(":"), .identifier("Int"),
-            .symbol("="), .integer(1), .symbol("+"), .integer(2),
+            .symbol("="), .integer("1"), .symbol("+"), .integer("2"),
         ])
     }
 
@@ -26,7 +26,7 @@ struct GingerLexerTests {
         let tokens = try Ginger.Lexer.tokenize(source)
         #expect(tokens == [
             .keywordVar, .identifier("x"), .symbol(":"), .identifier("Int"), .symbol("="),
-            .identifier("add"), .symbol("("), .integer(1), .symbol(","), .integer(2), .symbol(")"),
+            .identifier("add"), .symbol("("), .integer("1"), .symbol(","), .integer("2"), .symbol(")"),
         ])
     }
 
@@ -52,7 +52,7 @@ struct GingerLexerTests {
         let tokens = try Ginger.Lexer.tokenize("add(add(1,2),3)")
         #expect(tokens == [
             .identifier("add"), .symbol("("), .identifier("add"), .symbol("("),
-            .integer(1), .symbol(","), .integer(2), .symbol(")"), .symbol(","), .integer(3), .symbol(")"),
+            .integer("1"), .symbol(","), .integer("2"), .symbol(")"), .symbol(","), .integer("3"), .symbol(")"),
         ])
     }
 
@@ -75,8 +75,8 @@ struct GingerLexerTests {
     func retainsIntegersThroughInt64Max() throws {
         let tokens = try Ginger.Lexer.tokenize("0 1 9007199254740991 9007199254740992 9223372036854775807")
         #expect(tokens == [
-            .integer(0), .integer(1), .integer(9_007_199_254_740_991),
-            .integer(9_007_199_254_740_992), .integer(9_223_372_036_854_775_807),
+            .integer("0"), .integer("1"), .integer("9007199254740991"),
+            .integer("9007199254740992"), .integer("9223372036854775807"),
         ])
     }
 

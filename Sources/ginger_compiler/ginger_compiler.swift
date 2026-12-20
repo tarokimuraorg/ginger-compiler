@@ -19,13 +19,13 @@ struct GingerCompiler {
         let tokens = try Ginger.Lexer.tokenize(source)
         let statement = try Parser.parseStatement(tokens)
 
-        try TypeChecker.check(statement)
+        let checkedStatement = try TypeChecker.check(statement)
 
         let outputURL = sourceURL
             .deletingPathExtension()
             .appendingPathExtension("ll")
 
-        try LLVMIRGenerator.write(statement, to: outputURL)
+        try LLVMIRGenerator.write(checkedStatement, to: outputURL)
 
         print("Generated: \(outputURL.path)")
     }

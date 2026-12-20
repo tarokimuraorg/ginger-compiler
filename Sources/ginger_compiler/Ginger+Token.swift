@@ -6,7 +6,7 @@ extension Ginger {
         case keywordFailures
 
         case identifier(Swift.String)
-        case integer(Swift.Int64)
+        case integer(Swift.String)
         case symbol(Swift.String)
         case newline
     }

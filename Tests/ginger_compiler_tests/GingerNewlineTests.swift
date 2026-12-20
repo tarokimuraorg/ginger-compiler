@@ -13,23 +13,23 @@ struct GingerNewlineTests {
 
     @Test
     func preservesOnlyExplicitLineEndings() throws {
-        #expect(try Ginger.Lexer.tokenize("1") == [.integer(1)])
-        #expect(try Ginger.Lexer.tokenize("1\n") == [.integer(1), .newline])
-        #expect(try Ginger.Lexer.tokenize("\n1\r") == [.newline, .integer(1), .newline])
-        #expect(try Ginger.Lexer.tokenize("// あいうえお\n1") == [.newline, .integer(1)])
+        #expect(try Ginger.Lexer.tokenize("1") == [.integer("1")])
+        #expect(try Ginger.Lexer.tokenize("1\n") == [.integer("1"), .newline])
+        #expect(try Ginger.Lexer.tokenize("\n1\r") == [.newline, .integer("1"), .newline])
+        #expect(try Ginger.Lexer.tokenize("// あいうえお\n1") == [.newline, .integer("1")])
     }
 
     @Test
     func preservesNewlinesInCallsAndGroups() throws {
         let call = try Ginger.Lexer.tokenize("add(\n    1,\n    2\n)")
         #expect(call == [
-            .identifier("add"), .symbol("("), .newline, .integer(1), .symbol(","),
-            .newline, .integer(2), .newline, .symbol(")"),
+            .identifier("add"), .symbol("("), .newline, .integer("1"), .symbol(","),
+            .newline, .integer("2"), .newline, .symbol(")"),
         ])
         let group = try Ginger.Lexer.tokenize("(\n    1 +\n    2\n)")
         #expect(group == [
-            .symbol("("), .newline, .integer(1), .symbol("+"),
-            .newline, .integer(2), .newline, .symbol(")"),
+            .symbol("("), .newline, .integer("1"), .symbol("+"),
+            .newline, .integer("2"), .newline, .symbol(")"),
         ])
     }
 
@@ -39,19 +39,19 @@ struct GingerNewlineTests {
         #expect(tokens == [
             .identifier("add"), .symbol("("), .newline,
             .identifier("add"), .symbol("("), .newline,
-            .integer(1), .symbol(","), .newline, .integer(2), .newline,
-            .symbol(")"), .symbol(","), .newline, .integer(3), .newline, .symbol(")"),
+            .integer("1"), .symbol(","), .newline, .integer("2"), .newline,
+            .symbol(")"), .symbol(","), .newline, .integer("3"), .newline, .symbol(")"),
         ])
     }
 
     @Test
     func preservesUnfinishedExpressions() throws {
         let sum = try Ginger.Lexer.tokenize("1 +\n2")
-        #expect(sum == [.integer(1), .symbol("+"), .newline, .integer(2)])
+        #expect(sum == [.integer("1"), .symbol("+"), .newline, .integer("2")])
         let declaration = try Ginger.Lexer.tokenize("var x: Int =\n    1 + 2")
         #expect(declaration == [
             .keywordVar, .identifier("x"), .symbol(":"), .identifier("Int"), .symbol("="),
-            .newline, .integer(1), .symbol("+"), .integer(2),
+            .newline, .integer("1"), .symbol("+"), .integer("2"),
         ])
     }
 
@@ -65,7 +65,7 @@ struct GingerNewlineTests {
         let tokens = try Ginger.Lexer.tokenize(source)
         let statement = try Parser.parseStatement(tokens)
         #expect(statement == .variableDeclaration(
-            name: "x", typeName: "Int", value: .addition(.integer(1), .integer(2))
+            name: "x", typeName: "Int", value: .addition(.integer("1"), .integer("2"))
         ))
     }
 

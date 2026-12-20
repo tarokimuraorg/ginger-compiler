@@ -88,11 +88,7 @@ extension Ginger {
                         throw LexerError.invalidInteger(offset: start)
                     }
 
-                    guard let number = Swift.Int64(spelling) else {
-                        throw LexerError.invalidInteger(offset: start)
-                    }
-
-                    tokens.append(.integer(number))
+                    tokens.append(.integer(spelling))
                     continue
                 }
 
