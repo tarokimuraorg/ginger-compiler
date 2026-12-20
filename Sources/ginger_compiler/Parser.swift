@@ -12,7 +12,7 @@ enum ParserError: Error {
 
 struct Parser {
     
-    static func parseExpression(_ tokens: [Token]) throws -> Expression {
+    static func parseExpression(_ tokens: [Ginger.Token]) throws -> Expression {
         guard let first = tokens.first,
               case let .integer(value) = first else {
             throw ParserError.expectedInteger
@@ -44,7 +44,7 @@ struct Parser {
         return expression
     }
     
-    static func parseStatement(_ tokens: [Token]) throws -> Statement {
+    static func parseStatement(_ tokens: [Ginger.Token]) throws -> Statement {
         guard tokens.count >= 6,
               tokens[0] == .keywordVar,
               case let .identifier(name) = tokens[1],

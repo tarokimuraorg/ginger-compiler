@@ -16,7 +16,7 @@ struct GingerCompiler {
             encoding: .utf8
         )
 
-        let tokens = try Lexer.tokenize(source)
+        let tokens = try Ginger.Lexer.tokenize(source)
         let statement = try Parser.parseStatement(tokens)
 
         try TypeChecker.check(statement)
