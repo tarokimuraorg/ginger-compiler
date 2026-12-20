@@ -40,8 +40,10 @@ struct GingerLexerTests {
         #expect(tokens == [
             .keywordBuiltin, .keywordSig, .identifier("add"), .symbol("("),
             .identifier("Int"), .symbol(","), .identifier("Int"), .symbol(")"),
-            .symbol("->"), .identifier("Int"), .symbol("{"), .keywordFailures,
-            .symbol("{"), .identifier("IntegerOverflow"), .symbol("}"), .symbol("}"),
+            .symbol("->"), .identifier("Int"), .symbol("{"), .newline,
+            .keywordFailures,
+            .symbol("{"), .identifier("IntegerOverflow"), .symbol("}"),
+            .newline, .symbol("}"),
         ])
     }
 
@@ -79,18 +81,21 @@ struct GingerLexerTests {
     }
 
     @Test(arguments: [
-        "", " \t ", "\n\r\r\n", "// comment\n", "// 日本語コメント",
-        "// builtin sig add(Int, Int) -> Int\r\n// failures { IntegerOverflow }",
+        ("", 0), (" ", 0), ("\t", 0), (" \t ", 0), ("\n\r\r\n", 3),
+        ("// comment", 0), ("// 日本語コメント", 0),
+        ("// comment\n", 1), ("// comment\r", 1), ("// comment\r\n", 1),
+        ("// builtin sig add(Int, Int) -> Int\r\n// failures { IntegerOverflow }", 1),
+        ("// one\n// two\n\n// three\r\n", 4),
     ])
-    func ignoresWhitespaceAndComments(_ source: String) throws {
+    func preservesOnlyNewlinesInWhitespaceAndComments(_ source: String, _ count: Int) throws {
         let tokens = try Ginger.Lexer.tokenize(source)
-        #expect(tokens.isEmpty)
+        #expect(tokens == Array(repeating: .newline, count: count))
     }
 
     @Test(arguments: ["\r", "\n", "\r\n"])
     func resumesAfterLineComment(_ newline: String) throws {
         let tokens = try Ginger.Lexer.tokenize("// あ->" + newline + "builtin\tsig")
-        #expect(tokens == [.keywordBuiltin, .keywordSig])
+        #expect(tokens == [.newline, .keywordBuiltin, .keywordSig])
     }
 
     @Test(arguments: [

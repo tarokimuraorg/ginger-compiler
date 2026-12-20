@@ -8,5 +8,6 @@ extension Ginger {
         case identifier(Swift.String)
         case integer(Swift.Int64)
         case symbol(Swift.String)
+        case newline
     }
 }

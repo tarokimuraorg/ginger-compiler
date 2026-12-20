@@ -8,9 +8,19 @@ extension Ginger {
             while position < bytes.count {
                 let byte = bytes[position]
 
-                // 空白・タブ・改行
-                if byte == 32 || byte == 9 || byte == 10 || byte == 13 {
+                // 半角スペース・水平タブ
+                if byte == 32 || byte == 9 {
                     position += 1
+                    continue
+                }
+
+                // CRLF は元の2バイトを消費して1つの改行にする。
+                if byte == 10 || byte == 13 {
+                    position += 1
+                    if byte == 13, position < bytes.count, bytes[position] == 10 {
+                        position += 1
+                    }
+                    tokens.append(.newline)
                     continue
                 }
 

@@ -45,6 +45,12 @@ struct Parser {
     }
     
     static func parseStatement(_ tokens: [Ginger.Token]) throws -> Statement {
+        guard let first = tokens.firstIndex(where: { $0 != .newline }),
+              let last = tokens.lastIndex(where: { $0 != .newline }) else {
+            throw ParserError.unexpectedToken
+        }
+
+        let tokens = Array(tokens[first...last])
         guard tokens.count >= 6,
               tokens[0] == .keywordVar,
               case let .identifier(name) = tokens[1],

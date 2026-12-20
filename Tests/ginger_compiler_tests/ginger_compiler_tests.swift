@@ -111,7 +111,7 @@ func recognizesCodeAfterComment() throws {
         .identifier("Int"),
         .symbol("="),
         .integer(0),
-
+        .newline,
         .keywordVar,
         .identifier("y"),
         .symbol(":"),
