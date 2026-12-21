@@ -9,32 +9,38 @@ extension Ginger {
                 let byte = bytes[position]
 
                 // 半角スペース・水平タブ
-                if byte == 32 || byte == 9 {
+                if byte == Swift.UInt8(ascii: " ") ||
+                   byte == Swift.UInt8(ascii: "\t") {
                     position += 1
                     continue
                 }
 
                 // CRLF は元の2バイトを消費して1つの改行にする。
-                if byte == 10 || byte == 13 {
+                if byte == Swift.UInt8(ascii: "\n") ||
+                   byte == Swift.UInt8(ascii: "\r") {
                     position += 1
-                    if byte == 13, position < bytes.count, bytes[position] == 10 {
+
+                    if byte == Swift.UInt8(ascii: "\r"),
+                       position < bytes.count,
+                       bytes[position] == Swift.UInt8(ascii: "\n") {
                         position += 1
                     }
+
                     tokens.append(.newline)
                     continue
                 }
 
                 // コメントを行末まで読み飛ばす
-                if byte == 47,
+                if byte == Swift.UInt8(ascii: "/"),
                    position + 1 < bytes.count,
-                   bytes[position + 1] == 47 {
+                   bytes[position + 1] == Swift.UInt8(ascii: "/") {
 
                     position += 2
 
                     // 改行に到達するまで読み飛ばす
                     while position < bytes.count,
-                          bytes[position] != 10,
-                          bytes[position] != 13 {
+                          bytes[position] != Swift.UInt8(ascii: "\n"),
+                          bytes[position] != Swift.UInt8(ascii: "\r") {
                         position += 1
                     }
 
@@ -42,14 +48,14 @@ extension Ginger {
                 }
 
                 // 識別子・キーワード
-                if isLetter(byte) || byte == 95 {
+                if isLetter(byte) || byte == Swift.UInt8(ascii: "_") {
                     let start = position
                     position += 1
 
                     while position < bytes.count,
                           isLetter(bytes[position]) ||
                           isDigit(bytes[position]) ||
-                          bytes[position] == 95 {
+                          bytes[position] == Swift.UInt8(ascii: "_") {
                         position += 1
                     }
 
@@ -115,11 +121,12 @@ extension Ginger {
         }
 
         private static func isLetter(_ b: Swift.UInt8) -> Bool {
-            (65...90).contains(b) || (97...122).contains(b)
+            (Swift.UInt8(ascii: "A")...Swift.UInt8(ascii: "Z")).contains(b) ||
+            (Swift.UInt8(ascii: "a")...Swift.UInt8(ascii: "z")).contains(b)
         }
 
         private static func isDigit(_ b: Swift.UInt8) -> Bool {
-            (48...57).contains(b)
+            (Swift.UInt8(ascii: "0")...Swift.UInt8(ascii: "9")).contains(b)
         }
     }
 }
