@@ -84,18 +84,18 @@ extension Ginger {
                         position += 1
                     }
 
-                    // 先頭ゼロを禁止
-                    if position - start > 1 &&
-                        bytes[start] == Swift.UInt8(ascii: "0") {
-                        throw LexerError.invalidInteger(offset: start)
-                    }
-
                     let spelling = Swift.String(
                         decoding: bytes[start..<position],
                         as: UTF8.self
                     )
 
-                    tokens.append(.integer(spelling))
+                    guard let literal = Ginger.IntegerLiteral(
+                        spelling: spelling
+                    ) else {
+                        throw LexerError.invalidInteger(offset: start)
+                    }
+
+                    tokens.append(.integer(literal))
                     continue
                 }
 

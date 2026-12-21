@@ -14,11 +14,11 @@ struct Parser {
     
     static func parseExpression(_ tokens: [Ginger.Token]) throws -> Expression {
         guard let first = tokens.first,
-              case let .integer(spelling) = first else {
+              case let .integer(literal) = first else {
             throw ParserError.expectedInteger
         }
 
-        var expression = Expression.integer(spelling)
+        var expression = Expression.integer(literal)
         var position = 1
 
         while position < tokens.count {
@@ -29,13 +29,13 @@ struct Parser {
             position += 1
 
             guard position < tokens.count,
-                  case let .integer(rhsSpelling) = tokens[position] else {
+                  case let .integer(rhsLiteral) = tokens[position] else {
                 throw ParserError.expectedInteger
             }
 
             expression = .addition(
                 expression,
-                .integer(rhsSpelling)
+                .integer(rhsLiteral)
             )
 
             position += 1
