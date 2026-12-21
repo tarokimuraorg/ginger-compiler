@@ -11,6 +11,12 @@ struct GingerCompiler {
 
         let sourcePath = CommandLine.arguments[1]
         let sourceURL = URL(fileURLWithPath: sourcePath)
+        
+        guard sourceURL.pathExtension == "ginger" else {
+            let message = "Error: Expected a .ginger source file.\n"
+            FileHandle.standardError.write(Data(message.utf8))
+            exit(EXIT_FAILURE)
+        }
 
         let outputURL = sourceURL
             .deletingPathExtension()
@@ -22,12 +28,12 @@ struct GingerCompiler {
             exit(EXIT_FAILURE)
         }
         
-        guard sourceURL.pathExtension.lowercased() != "ll",
-              sourceURL.standardizedFileURL != outputURL.standardizedFileURL else {
-            let message = "Error: Input and output files must be different.\n"
-            FileHandle.standardError.write(Data(message.utf8))
-            exit(EXIT_FAILURE)
-        }
+//        guard sourceURL.pathExtension.lowercased() != "ll",
+//              sourceURL.standardizedFileURL != outputURL.standardizedFileURL else {
+//            let message = "Error: Input and output files must be different.\n"
+//            FileHandle.standardError.write(Data(message.utf8))
+//            exit(EXIT_FAILURE)
+//        }
 
         let source = try String(
             contentsOf: sourceURL,
