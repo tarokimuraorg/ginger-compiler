@@ -3,9 +3,11 @@ import Foundation
 @main
 struct GingerCompiler {
     static func main() throws {
+        
         guard CommandLine.arguments.count == 2 else {
-            print("Usage: gingerc <source.ginger>")
-            return
+            let message = "Usage: gingerc <source.ginger>\n"
+            FileHandle.standardError.write(Data(message.utf8))
+            exit(EXIT_FAILURE)
         }
 
         let sourcePath = CommandLine.arguments[1]
