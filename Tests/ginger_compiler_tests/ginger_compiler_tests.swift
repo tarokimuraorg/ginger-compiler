@@ -261,7 +261,7 @@ func generatesLLVMIRForAddition() throws {
 
     let checked = try TypeChecker.check(statement)
 
-    let ir = try LLVMIRGenerator.generate(checked)
+    let ir = LLVMIRGenerator.generate(checked)
 
     #expect(ir.contains("%sum = add i64 1, 2"))
     #expect(ir.contains("icmp sgt i64 %sum, 9007199254740991"))
@@ -298,7 +298,7 @@ func generatesLLVMIRForChainedAddition() throws {
 
     let checked = try TypeChecker.check(statement)
 
-    let ir = try LLVMIRGenerator.generate(checked)
+    let ir = LLVMIRGenerator.generate(checked)
 
     #expect(ir.contains("%sum0 = add i64 1, 2"))
     #expect(ir.contains("%sum1 = add i64 %sum0, 3"))

@@ -2,7 +2,7 @@ import Foundation
 
 struct LLVMIRGenerator {
 
-    static func generate(_ statement: Ginger.CheckedStatement) throws -> String {
+    static func generate(_ statement: Ginger.CheckedStatement) -> String {
         switch statement {
         case let .variableDeclaration(_, value):
             return generateExpression(value)
@@ -34,7 +34,7 @@ struct LLVMIRGenerator {
     }
 
     static func write(_ statement: Ginger.CheckedStatement, to url: URL) throws {
-        let ir = try generate(statement)
+        let ir = generate(statement)
 
         try ir.write(
             to: url,
