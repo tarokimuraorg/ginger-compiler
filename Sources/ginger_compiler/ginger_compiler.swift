@@ -3,7 +3,6 @@ import Foundation
 @main
 struct GingerCompiler {
     static func main() throws {
-        
         guard CommandLine.arguments.count == 2 else {
             let message = "Usage: gingerc <source.ginger>\n"
             FileHandle.standardError.write(Data(message.utf8))
@@ -12,6 +11,23 @@ struct GingerCompiler {
 
         let sourcePath = CommandLine.arguments[1]
         let sourceURL = URL(fileURLWithPath: sourcePath)
+
+        let outputURL = sourceURL
+            .deletingPathExtension()
+            .appendingPathExtension("ll")
+
+        guard sourceURL.standardizedFileURL != outputURL.standardizedFileURL else {
+            let message = "Error: Input and output files must be different.\n"
+            FileHandle.standardError.write(Data(message.utf8))
+            exit(EXIT_FAILURE)
+        }
+        
+        guard sourceURL.pathExtension.lowercased() != "ll",
+              sourceURL.standardizedFileURL != outputURL.standardizedFileURL else {
+            let message = "Error: Input and output files must be different.\n"
+            FileHandle.standardError.write(Data(message.utf8))
+            exit(EXIT_FAILURE)
+        }
 
         let source = try String(
             contentsOf: sourceURL,
@@ -22,10 +38,6 @@ struct GingerCompiler {
         let statement = try Parser.parseStatement(tokens)
 
         let checkedStatement = try TypeChecker.check(statement)
-
-        let outputURL = sourceURL
-            .deletingPathExtension()
-            .appendingPathExtension("ll")
 
         try LLVMIRGenerator.write(checkedStatement, to: outputURL)
 
