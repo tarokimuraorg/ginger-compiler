@@ -37,6 +37,8 @@ func distinguishesKeywordFromIdentifier() throws {
 
 @Test
 func recognizesSymbolsAndIntegers() throws {
+    let oneLiteral = try integerLiteral("1")
+    let twoLiteral = try integerLiteral("2")
     let tokens = try Ginger.Lexer.tokenize("var x:Int=1+2")
 
     #expect(tokens == [
@@ -45,9 +47,9 @@ func recognizesSymbolsAndIntegers() throws {
         .symbol(":"),
         .identifier("Int"),
         .symbol("="),
-        .integer("1"),
+        .integer(oneLiteral),
         .symbol("+"),
-        .integer("2")
+        .integer(twoLiteral)
     ])
 }
 
@@ -67,6 +69,7 @@ func rejectsLeadingZero() {
 
 @Test
 func acceptsZero() throws {
+    let zero = try integerLiteral("0")
     let tokens = try Ginger.Lexer.tokenize("var x:Int=0")
 
     #expect(tokens == [
@@ -75,12 +78,13 @@ func acceptsZero() throws {
         .symbol(":"),
         .identifier("Int"),
         .symbol("="),
-        .integer("0")
+        .integer(zero)
     ])
 }
 
 @Test
 func recognizesUnicodeComment() throws {
+    let zero = try integerLiteral("0")
     let tokens = try Ginger.Lexer.tokenize(
         "var x:Int=0 // 初期値を設定"
     )
@@ -91,12 +95,14 @@ func recognizesUnicodeComment() throws {
         .symbol(":"),
         .identifier("Int"),
         .symbol("="),
-        .integer("0")
+        .integer(zero)
     ])
 }
 
 @Test
 func recognizesCodeAfterComment() throws {
+    let zero = try integerLiteral("0")
+    let oneLiteral = try integerLiteral("1")
     let source = """
     var x:Int=0 // 最初の変数
     var y:Int=1
@@ -110,40 +116,43 @@ func recognizesCodeAfterComment() throws {
         .symbol(":"),
         .identifier("Int"),
         .symbol("="),
-        .integer("0"),
+        .integer(zero),
         .newline,
         .keywordVar,
         .identifier("y"),
         .symbol(":"),
         .identifier("Int"),
         .symbol("="),
-        .integer("1")
+        .integer(oneLiteral)
     ])
 }
 
 @Test
 func separatesIntegerAndIdentifier() throws {
+    let literal = try integerLiteral("123")
     let tokens = try Ginger.Lexer.tokenize("123abc")
 
     #expect(tokens == [
-        .integer("123"),
+        .integer(literal),
         .identifier("abc")
     ])
 }
 
 @Test
-func integerExpressionEquality() {
-    let expression = Expression.integer("123")
+func integerExpressionEquality() throws {
+    let literal = try integerLiteral("123")
+    let expression = Expression.integer(literal)
 
-    #expect(expression == .integer("123"))
+    #expect(expression == .integer(literal))
 }
 
 @Test
 func parsesIntegerExpression() throws {
+    let literal = try integerLiteral("123")
     let tokens = try Ginger.Lexer.tokenize("123")
     let expression = try Parser.parseExpression(tokens)
 
-    #expect(expression == .integer("123"))
+    #expect(expression == .integer(literal))
 }
 
 @Test
@@ -156,37 +165,44 @@ func rejectsIntegerFollowedByIdentifier() {
 
 @Test
 func parsesAdditionExpression() throws {
+    let oneLiteral = try integerLiteral("1")
+    let twoLiteral = try integerLiteral("2")
     let tokens = try Ginger.Lexer.tokenize("1+2")
     let expression = try Parser.parseExpression(tokens)
 
     #expect(expression == .addition(
-        .integer("1"),
-        .integer("2")
+        .integer(oneLiteral),
+        .integer(twoLiteral)
     ))
 }
 
 @Test
 func parsesChainedAddition() throws {
+    let oneLiteral = try integerLiteral("1")
+    let twoLiteral = try integerLiteral("2")
+    let threeLiteral = try integerLiteral("3")
     let tokens = try Ginger.Lexer.tokenize("1+2+3")
     let expression = try Parser.parseExpression(tokens)
 
     #expect(expression == .addition(
         .addition(
-            .integer("1"),
-            .integer("2")
+            .integer(oneLiteral),
+            .integer(twoLiteral)
         ),
-        .integer("3")
+        .integer(threeLiteral)
     ))
 }
 
 @Test
-func variableDeclarationAST() {
+func variableDeclarationAST() throws {
+    let oneLiteral = try integerLiteral("1")
+    let twoLiteral = try integerLiteral("2")
     let statement = Statement.variableDeclaration(
         name: "x",
         typeName: "Int",
         value: .addition(
-            .integer("1"),
-            .integer("2")
+            .integer(oneLiteral),
+            .integer(twoLiteral)
         )
     )
 
@@ -194,14 +210,16 @@ func variableDeclarationAST() {
         name: "x",
         typeName: "Int",
         value: .addition(
-            .integer("1"),
-            .integer("2")
+            .integer(oneLiteral),
+            .integer(twoLiteral)
         )
     ))
 }
 
 @Test
 func parsesVariableDeclaration() throws {
+    let oneLiteral = try integerLiteral("1")
+    let twoLiteral = try integerLiteral("2")
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
     let statement = try Parser.parseStatement(tokens)
 
@@ -209,8 +227,8 @@ func parsesVariableDeclaration() throws {
         name: "x",
         typeName: "Int",
         value: .addition(
-            .integer("1"),
-            .integer("2")
+            .integer(oneLiteral),
+            .integer(twoLiteral)
         )
     ))
 }

@@ -14,19 +14,23 @@ struct GingerLexerTests {
 
     @Test
     func tokenizesAddition() throws {
+        let oneLiteral = try integerLiteral("1")
+        let twoLiteral = try integerLiteral("2")
         let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
         #expect(tokens == [
             .keywordVar, .identifier("x"), .symbol(":"), .identifier("Int"),
-            .symbol("="), .integer("1"), .symbol("+"), .integer("2"),
+            .symbol("="), .integer(oneLiteral), .symbol("+"), .integer(twoLiteral),
         ])
     }
 
     @Test(arguments: ["var x: Int = add(1, 2)", "var x:Int=add(1,2)"])
     func tokenizesCall(_ source: String) throws {
+        let oneLiteral = try integerLiteral("1")
+        let twoLiteral = try integerLiteral("2")
         let tokens = try Ginger.Lexer.tokenize(source)
         #expect(tokens == [
             .keywordVar, .identifier("x"), .symbol(":"), .identifier("Int"), .symbol("="),
-            .identifier("add"), .symbol("("), .integer("1"), .symbol(","), .integer("2"), .symbol(")"),
+            .identifier("add"), .symbol("("), .integer(oneLiteral), .symbol(","), .integer(twoLiteral), .symbol(")"),
         ])
     }
 
@@ -49,10 +53,13 @@ struct GingerLexerTests {
 
     @Test
     func tokenizesNestedCalls() throws {
+        let oneLiteral = try integerLiteral("1")
+        let twoLiteral = try integerLiteral("2")
+        let threeLiteral = try integerLiteral("3")
         let tokens = try Ginger.Lexer.tokenize("add(add(1,2),3)")
         #expect(tokens == [
             .identifier("add"), .symbol("("), .identifier("add"), .symbol("("),
-            .integer("1"), .symbol(","), .integer("2"), .symbol(")"), .symbol(","), .integer("3"), .symbol(")"),
+            .integer(oneLiteral), .symbol(","), .integer(twoLiteral), .symbol(")"), .symbol(","), .integer(threeLiteral), .symbol(")"),
         ])
     }
 
@@ -73,10 +80,15 @@ struct GingerLexerTests {
 
     @Test
     func retainsIntegersThroughInt64Max() throws {
+        let zero = try integerLiteral("0")
+        let oneLiteral = try integerLiteral("1")
+        let maximumLiteral = try integerLiteral("9007199254740991")
+        let aboveMaximum = try integerLiteral("9007199254740992")
+        let int64Maximum = try integerLiteral("9223372036854775807")
         let tokens = try Ginger.Lexer.tokenize("0 1 9007199254740991 9007199254740992 9223372036854775807")
         #expect(tokens == [
-            .integer("0"), .integer("1"), .integer("9007199254740991"),
-            .integer("9007199254740992"), .integer("9223372036854775807"),
+            .integer(zero), .integer(oneLiteral), .integer(maximumLiteral),
+            .integer(aboveMaximum), .integer(int64Maximum),
         ])
     }
 
