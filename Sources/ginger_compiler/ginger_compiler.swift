@@ -22,19 +22,6 @@ struct GingerCompiler {
             .deletingPathExtension()
             .appendingPathExtension("ll")
 
-        guard sourceURL.standardizedFileURL != outputURL.standardizedFileURL else {
-            let message = "Error: Input and output files must be different.\n"
-            FileHandle.standardError.write(Data(message.utf8))
-            exit(EXIT_FAILURE)
-        }
-        
-//        guard sourceURL.pathExtension.lowercased() != "ll",
-//              sourceURL.standardizedFileURL != outputURL.standardizedFileURL else {
-//            let message = "Error: Input and output files must be different.\n"
-//            FileHandle.standardError.write(Data(message.utf8))
-//            exit(EXIT_FAILURE)
-//        }
-
         let source = try String(
             contentsOf: sourceURL,
             encoding: .utf8
