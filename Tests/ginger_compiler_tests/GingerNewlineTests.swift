@@ -13,45 +13,53 @@ struct GingerNewlineTests {
 
     @Test
     func preservesOnlyExplicitLineEndings() throws {
-        #expect(try Ginger.Lexer.tokenize("1") == [.integer("1")])
-        #expect(try Ginger.Lexer.tokenize("1\n") == [.integer("1"), .newline])
-        #expect(try Ginger.Lexer.tokenize("\n1\r") == [.newline, .integer("1"), .newline])
-        #expect(try Ginger.Lexer.tokenize("// あいうえお\n1") == [.newline, .integer("1")])
+        let oneLiteral = try integerLiteral("1")
+        #expect(try Ginger.Lexer.tokenize("1") == [.integer(oneLiteral)])
+        #expect(try Ginger.Lexer.tokenize("1\n") == [.integer(oneLiteral), .newline])
+        #expect(try Ginger.Lexer.tokenize("\n1\r") == [.newline, .integer(oneLiteral), .newline])
+        #expect(try Ginger.Lexer.tokenize("// あいうえお\n1") == [.newline, .integer(oneLiteral)])
     }
 
     @Test
     func preservesNewlinesInCallsAndGroups() throws {
+        let oneLiteral = try integerLiteral("1")
+        let twoLiteral = try integerLiteral("2")
         let call = try Ginger.Lexer.tokenize("add(\n    1,\n    2\n)")
         #expect(call == [
-            .identifier("add"), .symbol("("), .newline, .integer("1"), .symbol(","),
-            .newline, .integer("2"), .newline, .symbol(")"),
+            .identifier("add"), .symbol("("), .newline, .integer(oneLiteral), .symbol(","),
+            .newline, .integer(twoLiteral), .newline, .symbol(")"),
         ])
         let group = try Ginger.Lexer.tokenize("(\n    1 +\n    2\n)")
         #expect(group == [
-            .symbol("("), .newline, .integer("1"), .symbol("+"),
-            .newline, .integer("2"), .newline, .symbol(")"),
+            .symbol("("), .newline, .integer(oneLiteral), .symbol("+"),
+            .newline, .integer(twoLiteral), .newline, .symbol(")"),
         ])
     }
 
     @Test
     func preservesNestedCallNewlines() throws {
+        let oneLiteral = try integerLiteral("1")
+        let twoLiteral = try integerLiteral("2")
+        let threeLiteral = try integerLiteral("3")
         let tokens = try Ginger.Lexer.tokenize("add(\n  add(\n    1,\n    2\n  ),\n  3\n)")
         #expect(tokens == [
             .identifier("add"), .symbol("("), .newline,
             .identifier("add"), .symbol("("), .newline,
-            .integer("1"), .symbol(","), .newline, .integer("2"), .newline,
-            .symbol(")"), .symbol(","), .newline, .integer("3"), .newline, .symbol(")"),
+            .integer(oneLiteral), .symbol(","), .newline, .integer(twoLiteral), .newline,
+            .symbol(")"), .symbol(","), .newline, .integer(threeLiteral), .newline, .symbol(")"),
         ])
     }
 
     @Test
     func preservesUnfinishedExpressions() throws {
+        let oneLiteral = try integerLiteral("1")
+        let twoLiteral = try integerLiteral("2")
         let sum = try Ginger.Lexer.tokenize("1 +\n2")
-        #expect(sum == [.integer("1"), .symbol("+"), .newline, .integer("2")])
+        #expect(sum == [.integer(oneLiteral), .symbol("+"), .newline, .integer(twoLiteral)])
         let declaration = try Ginger.Lexer.tokenize("var x: Int =\n    1 + 2")
         #expect(declaration == [
             .keywordVar, .identifier("x"), .symbol(":"), .identifier("Int"), .symbol("="),
-            .newline, .integer("1"), .symbol("+"), .integer("2"),
+            .newline, .integer(oneLiteral), .symbol("+"), .integer(twoLiteral),
         ])
     }
 
@@ -62,10 +70,12 @@ struct GingerNewlineTests {
         "// before\r\n\r\nvar x: Int = 1 + 2\r\n// after\r\n",
     ])
     func parsesSingleStatementWithSurroundingLines(_ source: String) throws {
+        let oneLiteral = try integerLiteral("1")
+        let twoLiteral = try integerLiteral("2")
         let tokens = try Ginger.Lexer.tokenize(source)
         let statement = try Parser.parseStatement(tokens)
         #expect(statement == .variableDeclaration(
-            name: "x", typeName: "Int", value: .addition(.integer("1"), .integer("2"))
+            name: "x", typeName: "Int", value: .addition(.integer(oneLiteral), .integer(twoLiteral))
         ))
     }
 

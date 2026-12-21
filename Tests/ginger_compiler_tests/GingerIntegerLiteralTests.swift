@@ -2,6 +2,33 @@ import Testing
 @testable import ginger_compiler
 
 struct GingerIntegerLiteralTests {
+    @Test(arguments: ["", "00", "01", "00123", "-1", "+1", "1.0", "1_000", "123abc",
+                      "abc", "１２３", " 1", "1 ", "1\n"])
+    func rejectsInvalidSpelling(_ spelling: String) {
+        #expect(Ginger.IntegerLiteral(spelling: spelling) == nil)
+    }
+
+    @Test(arguments: ["0", "1", "10", "123", "9007199254740991", "9007199254740992",
+                      "9223372036854775808", String(repeating: "9", count: 1000)])
+    func acceptsValidSpelling(_ spelling: String) throws {
+        let literal = try integerLiteral(spelling)
+        #expect(literal.spelling == spelling)
+    }
+
+    @Test
+    func convertsToGingerInt() throws {
+        let literal = try integerLiteral("123")
+        let value = try #require(literal.toInt())
+        #expect(value.rawValue == 123)
+    }
+
+    @Test(arguments: ["9007199254740992", "9223372036854775808", String(repeating: "9", count: 1000)])
+    func rejectsOutOfRangeConversion(_ spelling: String) throws {
+        let literal = try integerLiteral(spelling)
+        #expect(literal.toInt() == nil)
+        #expect(literal.spelling == spelling)
+    }
+
     @Test(arguments: [
         "0", "1", "123", "9007199254740991", "9007199254740992",
         "9223372036854775807", "9223372036854775808",
@@ -9,18 +36,20 @@ struct GingerIntegerLiteralTests {
         String(repeating: "9", count: 1000), String(repeating: "9", count: 4096),
     ])
     func preservesSpellingThroughParsing(_ spelling: String) throws {
+        let literal = try integerLiteral(spelling)
         let tokens = try Ginger.Lexer.tokenize("var total: Int = " + spelling)
-        #expect(tokens.last == .integer(spelling))
+        #expect(tokens.last == .integer(literal))
         let statement = try Parser.parseStatement(tokens)
         #expect(statement == .variableDeclaration(
-            name: "total", typeName: "Int", value: .integer(spelling)
+            name: "total", typeName: "Int", value: .integer(literal)
         ))
     }
 
     @Test(arguments: [("0", 0), ("1", 1), ("9007199254740991", 9_007_199_254_740_991)] as [(String, Int64)])
     func checksIntegerAndPreservesName(_ spelling: String, _ expected: Int64) throws {
+        let literal = try integerLiteral(spelling)
         let checked = try TypeChecker.check(.variableDeclaration(
-            name: "total", typeName: "Int", value: .integer(spelling)
+            name: "total", typeName: "Int", value: .integer(literal)
         ))
         guard case let .variableDeclaration(name, .integer(value)) = checked else {
             Issue.record("Expected a checked integer literal")
@@ -56,10 +85,12 @@ struct GingerIntegerLiteralTests {
 
     @Test
     func leavesOverflowingAdditionForRuntime() throws {
+        let maximumLiteral = try integerLiteral("9007199254740991")
+        let oneLiteral = try integerLiteral("1")
         let tokens = try Ginger.Lexer.tokenize("var x: Int = 9007199254740991 + 1")
         let statement = try Parser.parseStatement(tokens)
         #expect(statement == .variableDeclaration(
-            name: "x", typeName: "Int", value: .addition(.integer("9007199254740991"), .integer("1"))
+            name: "x", typeName: "Int", value: .addition(.integer(maximumLiteral), .integer(oneLiteral))
         ))
         let checked = try TypeChecker.check(statement)
         let maximum = try #require(Ginger.Int(9_007_199_254_740_991))

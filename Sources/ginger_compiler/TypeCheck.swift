@@ -27,10 +27,9 @@ struct TypeChecker {
         _ expression: Expression
     ) throws -> Ginger.CheckedExpression {
         switch expression {
-        case let .integer(spelling):
-            guard let rawValue = Swift.Int64(spelling),
-                  let value = Ginger.Int(rawValue) else {
-                throw TypeCheckError.integerLiteralOutOfRange(spelling)
+        case let .integer(literal):
+            guard let value = literal.toInt() else {
+                throw TypeCheckError.integerLiteralOutOfRange(literal.spelling)
             }
             return .integer(value)
 
