@@ -4,7 +4,7 @@ import Foundation
 struct GingerCompiler {
     static func main() throws {
         guard CommandLine.arguments.count == 2 else {
-            print("Usage: ginger-compiler <source.ginger>")
+            print("Usage: gingerc <source.ginger>")
             return
         }
 
