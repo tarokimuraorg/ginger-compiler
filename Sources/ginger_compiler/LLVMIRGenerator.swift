@@ -20,9 +20,6 @@ struct LLVMIRGenerator {
         define i32 @main() {
         entry:
         \(instructions)
-            br label %ok
-
-        ok:
             ret i32 0
 
         overflow:
