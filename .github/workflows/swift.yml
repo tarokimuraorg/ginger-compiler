@@ -1,0 +1,40 @@
+name: Swift CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: macos-26
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Swift
+        uses: swift-actions/setup-swift@v3
+        with:
+          swift-version: "6.4.2"
+
+      - name: Show environment
+        run: |
+          swift --version
+          xcodebuild -version
+          xcrun clang --version
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test
