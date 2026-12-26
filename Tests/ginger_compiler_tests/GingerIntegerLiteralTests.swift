@@ -99,8 +99,8 @@ struct GingerIntegerLiteralTests {
             name: "x", value: .addition(.integer(maximum), .integer(one))
         ))
         let ir = LLVMIRGenerator.generate(checked)
-        #expect(ir.contains("%sum = add i64 9007199254740991, 1"))
-        #expect(ir.contains("br i1 %invalid, label %overflow, label %next0"))
+        #expect(ir.contains("%sum0 = add i64 9007199254740991, 1"))
+        #expect(ir.contains("br i1 %invalid0, label %overflow, label %next0"))
     }
 
     @Test
