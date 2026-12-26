@@ -255,6 +255,20 @@ func rejectsUnsupportedType() throws {
 }
 
 @Test
+func generatesLLVMIRForIntegerLiteral() throws {
+    let tokens = try Ginger.Lexer.tokenize("var x: Int = 1")
+    let statement = try Parser.parseStatement(tokens)
+
+    let checked = try TypeChecker.check(statement)
+
+    let ir = LLVMIRGenerator.generate(checked)
+
+    #expect(ir.contains("ret i32 0"))
+    #expect(!ir.contains("br label %ok"))
+    #expect(!ir.contains("ok:"))
+}
+
+@Test
 func generatesLLVMIRForAddition() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
     let statement = try Parser.parseStatement(tokens)
@@ -266,6 +280,9 @@ func generatesLLVMIRForAddition() throws {
     #expect(ir.contains("%sum0 = add i64 1, 2"))
     #expect(ir.contains("icmp sgt i64 %sum0, 9007199254740991"))
     #expect(ir.contains("icmp slt i64 %sum0, -9007199254740991"))
+    #expect(ir.contains("next0:\n    ret i32 0"))
+    #expect(!ir.contains("br label %ok"))
+    #expect(!ir.contains("ok:"))
 }
 
 @Test
@@ -302,6 +319,9 @@ func generatesLLVMIRForChainedAddition() throws {
 
     #expect(ir.contains("%sum0 = add i64 1, 2"))
     #expect(ir.contains("%sum1 = add i64 %sum0, 3"))
+    #expect(ir.contains("next1:\n    ret i32 0"))
+    #expect(!ir.contains("br label %ok"))
+    #expect(!ir.contains("ok:"))
 }
 
 @Test
@@ -319,6 +339,8 @@ func executesGeneratedLLVMIR() throws {
     }
 
     let cases: [(source: String, expected: Int32)] = [
+        ("var x:Int=1", 0),
+        ("var x:Int=1+2", 0),
         ("var x:Int=1+2+3", 0),
         ("var x:Int=9007199254740991+1+0", 1)
     ]
