@@ -121,8 +121,8 @@ struct GingerLexerTests {
     @Test(arguments: ["var x: Int = add(1, 2)", "builtin sig add(Int, Int) -> Int { failures { IntegerOverflow } }"])
     func parserStillRejectsUnsupportedStatements(_ source: String) throws {
         let tokens = try Ginger.Lexer.tokenize(source)
-        #expect(throws: ParserError.self) {
-            try Parser.parseStatement(tokens)
+        #expect(throws: Ginger.ParserError.self) {
+            try Ginger.Parser.parseStatement(tokens)
         }
     }
 }

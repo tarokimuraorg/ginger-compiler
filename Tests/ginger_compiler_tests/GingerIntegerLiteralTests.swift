@@ -39,7 +39,7 @@ struct GingerIntegerLiteralTests {
         let literal = try integerLiteral(spelling)
         let tokens = try Ginger.Lexer.tokenize("var total: Int = " + spelling)
         #expect(tokens.last == .integer(literal))
-        let statement = try Parser.parseStatement(tokens)
+        let statement = try Ginger.Parser.parseStatement(tokens)
         #expect(statement == .variableDeclaration(
             name: "total", typeName: "Int", value: .integer(literal)
         ))
@@ -65,7 +65,7 @@ struct GingerIntegerLiteralTests {
     ])
     func reportsOriginalSpellingAtTypeCheck(_ spelling: String) throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + spelling)
-        let statement = try Parser.parseStatement(tokens)
+        let statement = try Ginger.Parser.parseStatement(tokens)
         #expect(throws: TypeCheckError.integerLiteralOutOfRange(spelling)) {
             try TypeChecker.check(statement)
         }
@@ -74,7 +74,7 @@ struct GingerIntegerLiteralTests {
     @Test
     func preservesLeftAssociativity() throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2 + 3")
-        let checked = try TypeChecker.check(Parser.parseStatement(tokens))
+        let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens))
         let one = try #require(Ginger.Int(1))
         let two = try #require(Ginger.Int(2))
         let three = try #require(Ginger.Int(3))
@@ -88,7 +88,7 @@ struct GingerIntegerLiteralTests {
         let maximumLiteral = try integerLiteral("9007199254740991")
         let oneLiteral = try integerLiteral("1")
         let tokens = try Ginger.Lexer.tokenize("var x: Int = 9007199254740991 + 1")
-        let statement = try Parser.parseStatement(tokens)
+        let statement = try Ginger.Parser.parseStatement(tokens)
         #expect(statement == .variableDeclaration(
             name: "x", typeName: "Int", value: .addition(.integer(maximumLiteral), .integer(oneLiteral))
         ))
@@ -106,7 +106,7 @@ struct GingerIntegerLiteralTests {
     @Test
     func checksDeclaredTypeBeforeLiteralRange() throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Banana = 9223372036854775808")
-        let statement = try Parser.parseStatement(tokens)
+        let statement = try Ginger.Parser.parseStatement(tokens)
         #expect(throws: TypeCheckError.unsupportedType("Banana")) {
             try TypeChecker.check(statement)
         }

@@ -28,7 +28,7 @@ struct GingerCompiler {
         )
 
         let tokens = try Ginger.Lexer.tokenize(source)
-        let statement = try Parser.parseStatement(tokens)
+        let statement = try Ginger.Parser.parseStatement(tokens)
 
         let checkedStatement = try TypeChecker.check(statement)
 
