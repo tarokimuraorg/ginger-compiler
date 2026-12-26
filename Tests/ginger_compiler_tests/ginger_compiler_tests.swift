@@ -141,7 +141,7 @@ func separatesIntegerAndIdentifier() throws {
 @Test
 func integerExpressionEquality() throws {
     let literal = try integerLiteral("123")
-    let expression = Expression.integer(literal)
+    let expression = Ginger.Expression.integer(literal)
 
     #expect(expression == .integer(literal))
 }
@@ -150,16 +150,16 @@ func integerExpressionEquality() throws {
 func parsesIntegerExpression() throws {
     let literal = try integerLiteral("123")
     let tokens = try Ginger.Lexer.tokenize("123")
-    let expression = try Parser.parseExpression(tokens)
+    let expression = try Ginger.Parser.parseExpression(tokens)
 
     #expect(expression == .integer(literal))
 }
 
 @Test
 func rejectsIntegerFollowedByIdentifier() {
-    #expect(throws: ParserError.self) {
+    #expect(throws: Ginger.ParserError.self) {
         let tokens = try Ginger.Lexer.tokenize("123abc")
-        _ = try Parser.parseExpression(tokens)
+        _ = try Ginger.Parser.parseExpression(tokens)
     }
 }
 
@@ -168,7 +168,7 @@ func parsesAdditionExpression() throws {
     let oneLiteral = try integerLiteral("1")
     let twoLiteral = try integerLiteral("2")
     let tokens = try Ginger.Lexer.tokenize("1+2")
-    let expression = try Parser.parseExpression(tokens)
+    let expression = try Ginger.Parser.parseExpression(tokens)
 
     #expect(expression == .addition(
         .integer(oneLiteral),
@@ -182,7 +182,7 @@ func parsesChainedAddition() throws {
     let twoLiteral = try integerLiteral("2")
     let threeLiteral = try integerLiteral("3")
     let tokens = try Ginger.Lexer.tokenize("1+2+3")
-    let expression = try Parser.parseExpression(tokens)
+    let expression = try Ginger.Parser.parseExpression(tokens)
 
     #expect(expression == .addition(
         .addition(
@@ -197,7 +197,7 @@ func parsesChainedAddition() throws {
 func variableDeclarationAST() throws {
     let oneLiteral = try integerLiteral("1")
     let twoLiteral = try integerLiteral("2")
-    let statement = Statement.variableDeclaration(
+    let statement = Ginger.Statement.variableDeclaration(
         name: "x",
         typeName: "Int",
         value: .addition(
@@ -221,7 +221,7 @@ func parsesVariableDeclaration() throws {
     let oneLiteral = try integerLiteral("1")
     let twoLiteral = try integerLiteral("2")
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     #expect(statement == .variableDeclaration(
         name: "x",
@@ -236,7 +236,7 @@ func parsesVariableDeclaration() throws {
 @Test
 func typeChecksIntDeclaration() throws {
     let tokens = try Ginger.Lexer.tokenize("var x:Int=1+2")
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     let checked = try TypeChecker.check(statement)
     let one = try #require(Ginger.Int(1))
@@ -247,7 +247,7 @@ func typeChecksIntDeclaration() throws {
 @Test
 func rejectsUnsupportedType() throws {
     let tokens = try Ginger.Lexer.tokenize("var x:Banana=1+2")
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     #expect(throws: TypeCheckError.unsupportedType("Banana")) {
         try TypeChecker.check(statement)
@@ -257,7 +257,7 @@ func rejectsUnsupportedType() throws {
 @Test
 func generatesLLVMIRForIntegerLiteral() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1")
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     let checked = try TypeChecker.check(statement)
 
@@ -271,7 +271,7 @@ func generatesLLVMIRForIntegerLiteral() throws {
 @Test
 func generatesLLVMIRForAddition() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     let checked = try TypeChecker.check(statement)
 
@@ -288,7 +288,7 @@ func generatesLLVMIRForAddition() throws {
 @Test
 func writesLLVMIRToFile() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     let checked = try TypeChecker.check(statement)
 
@@ -311,7 +311,7 @@ func writesLLVMIRToFile() throws {
 @Test
 func generatesLLVMIRForChainedAddition() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2 + 3")
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     let checked = try TypeChecker.check(statement)
 
@@ -347,7 +347,7 @@ func executesGeneratedLLVMIR() throws {
 
     for (index, testCase) in cases.enumerated() {
         let tokens = try Ginger.Lexer.tokenize(testCase.source)
-        let statement = try Parser.parseStatement(tokens)
+        let statement = try Ginger.Parser.parseStatement(tokens)
 
         let checked = try TypeChecker.check(statement)
 
@@ -393,7 +393,7 @@ func rejectsOutOfRangeIntLiteral() throws {
         "var x: Int = 9007199254740992"
     )
 
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     #expect(throws: TypeCheckError.integerLiteralOutOfRange("9007199254740992")) {
         try TypeChecker.check(statement)
@@ -406,7 +406,7 @@ func rejectsOutOfRangeLiteralInsideAddition() throws {
         "var x: Int = 1 + 9007199254740992"
     )
 
-    let statement = try Parser.parseStatement(tokens)
+    let statement = try Ginger.Parser.parseStatement(tokens)
 
     #expect(throws: TypeCheckError.integerLiteralOutOfRange("9007199254740992")) {
         try TypeChecker.check(statement)

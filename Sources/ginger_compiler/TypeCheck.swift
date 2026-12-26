@@ -12,7 +12,7 @@ enum TypeCheckError: Error, Equatable {
 
 struct TypeChecker {
 
-    static func check(_ statement: Statement) throws -> Ginger.CheckedStatement {
+    static func check(_ statement: Ginger.Statement) throws -> Ginger.CheckedStatement {
         switch statement {
         case let .variableDeclaration(name, typeName, value):
             guard typeName == "Int" else {
@@ -24,7 +24,7 @@ struct TypeChecker {
     }
 
     private static func checkExpression(
-        _ expression: Expression
+        _ expression: Ginger.Expression
     ) throws -> Ginger.CheckedExpression {
         switch expression {
         case let .integer(literal):

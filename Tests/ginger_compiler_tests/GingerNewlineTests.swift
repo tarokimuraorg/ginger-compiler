@@ -73,7 +73,7 @@ struct GingerNewlineTests {
         let oneLiteral = try integerLiteral("1")
         let twoLiteral = try integerLiteral("2")
         let tokens = try Ginger.Lexer.tokenize(source)
-        let statement = try Parser.parseStatement(tokens)
+        let statement = try Ginger.Parser.parseStatement(tokens)
         #expect(statement == .variableDeclaration(
             name: "x", typeName: "Int", value: .addition(.integer(oneLiteral), .integer(twoLiteral))
         ))
@@ -86,8 +86,8 @@ struct GingerNewlineTests {
     ])
     func rejectsInternalBreaksAndMissingStatements(_ source: String) throws {
         let tokens = try Ginger.Lexer.tokenize(source)
-        #expect(throws: ParserError.self) {
-            try Parser.parseStatement(tokens)
+        #expect(throws: Ginger.ParserError.self) {
+            try Ginger.Parser.parseStatement(tokens)
         }
     }
 }
