@@ -263,9 +263,9 @@ func generatesLLVMIRForAddition() throws {
 
     let ir = LLVMIRGenerator.generate(checked)
 
-    #expect(ir.contains("%sum = add i64 1, 2"))
-    #expect(ir.contains("icmp sgt i64 %sum, 9007199254740991"))
-    #expect(ir.contains("icmp slt i64 %sum, -9007199254740991"))
+    #expect(ir.contains("%sum0 = add i64 1, 2"))
+    #expect(ir.contains("icmp sgt i64 %sum0, 9007199254740991"))
+    #expect(ir.contains("icmp slt i64 %sum0, -9007199254740991"))
 }
 
 @Test
@@ -288,7 +288,7 @@ func writesLLVMIRToFile() throws {
     let contents = try String(contentsOf: url, encoding: .utf8)
 
     #expect(contents.contains("define i32 @main()"))
-    #expect(contents.contains("%sum = add i64 1, 2"))
+    #expect(contents.contains("%sum0 = add i64 1, 2"))
 }
 
 @Test

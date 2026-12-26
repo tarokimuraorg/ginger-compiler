@@ -11,9 +11,7 @@ struct LLVMIRGenerator {
 
     private static func generateExpression(_ value: Ginger.CheckedExpression) -> String {
 
-        let numberedNames = countAdditions(value) > 1
-        var emitter = IREmitter(numberedNames: numberedNames)
-
+        var emitter = IREmitter()
         _ = emitter.emit(value)
 
         let instructions = emitter.lines.joined(separator: "\n")
@@ -43,19 +41,9 @@ struct LLVMIRGenerator {
         )
     }
 
-    private static func countAdditions(_ expression: Ginger.CheckedExpression) -> Int {
-        switch expression {
-        case .integer:
-            return 0
-
-        case let .addition(left, right):
-            return 1 + countAdditions(left) + countAdditions(right)
-        }
-    }
 }
 
 private struct IREmitter {
-    let numberedNames: Bool
 
     var lines: [String] = []
     private var nextIndex = 0
@@ -73,14 +61,13 @@ private struct IREmitter {
             let index = nextIndex
             nextIndex += 1
 
-            let suffix = numberedNames ? String(index) : ""
-            let result = "%sum\(suffix)"
+            let result = "%sum\(index)"
 
             lines.append("    \(result) = add i64 \(lhs), \(rhs)")
-            lines.append("    %too_high\(suffix) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
-            lines.append("    %too_low\(suffix) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
-            lines.append("    %invalid\(suffix) = or i1 %too_high\(suffix), %too_low\(suffix)")
-            lines.append("    br i1 %invalid\(suffix), label %overflow, label %next\(index)")
+            lines.append("    %too_high\(index) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
+            lines.append("    %too_low\(index) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
+            lines.append("    %invalid\(index) = or i1 %too_high\(index), %too_low\(index)")
+            lines.append("    br i1 %invalid\(index), label %overflow, label %next\(index)")
             lines.append("next\(index):")
 
             return result
