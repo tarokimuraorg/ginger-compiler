@@ -118,11 +118,15 @@ struct GingerLexerTests {
         #expect(!tokens.isEmpty)
     }
 
-    @Test(arguments: ["builtin sig add(Int, Int) -> Int { failures { IntegerOverflow } }"])
-    func parserStillRejectsUnsupportedStatements(_ source: String) throws {
+    @Test(arguments: [
+        "builtin sig add(Int, Int) -> Int { failures { IntegerOverflow } }",
+        "builtin sig add(Int, Int) -> Int {\n    failures { IntegerOverflow }\n}",
+    ])
+    func parsesBuiltinSignatureTokens(_ source: String) throws {
         let tokens = try Ginger.Lexer.tokenize(source)
-        #expect(throws: Ginger.ParserError.self) {
-            try Ginger.Parser.parseStatement(tokens)
-        }
+        let statement = try Ginger.Parser.parseStatement(tokens)
+        #expect(statement == .builtinSignature(.init(
+            name: "add", parameterTypes: ["Int", "Int"], returnType: "Int", failures: ["IntegerOverflow"]
+        )))
     }
 }

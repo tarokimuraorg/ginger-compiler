@@ -7,6 +7,7 @@
 
 enum TypeCheckError: Error, Equatable {
     case unsupportedType(String)
+    case unsupportedBuiltinSignature(Swift.String)
     case unsupportedFunctionCall(Swift.String)
     case integerLiteralOutOfRange(Swift.String)
 }
@@ -15,6 +16,9 @@ struct TypeChecker {
 
     static func check(_ statement: Ginger.Statement) throws -> Ginger.CheckedStatement {
         switch statement {
+        case let .builtinSignature(signature):
+            throw TypeCheckError.unsupportedBuiltinSignature(signature.name)
+
         case let .variableDeclaration(name, typeName, value):
             guard typeName == "Int" else {
                 throw TypeCheckError.unsupportedType(typeName)

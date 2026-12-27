@@ -42,6 +42,17 @@ extension Ginger {
         }
 
         private mutating func readDeclaration() throws -> Statement {
+            switch current {
+            case .keywordVar:
+                return try readVariableDeclaration()
+            case .keywordBuiltin:
+                return try readBuiltinSignature()
+            default:
+                throw ParserError.unexpectedToken
+            }
+        }
+
+        private mutating func readVariableDeclaration() throws -> Statement {
             guard consume() == .keywordVar,
                   case let .identifier(name) = consume(),
                   consume() == .symbol(":"),
@@ -61,6 +72,79 @@ extension Ginger {
                 typeName: typeName,
                 value: try readExpression()
             )
+        }
+
+        private mutating func readBuiltinSignature() throws -> Statement {
+            guard consume() == .keywordBuiltin, consume() == .keywordSig else {
+                throw ParserError.unexpectedToken
+            }
+            let name = try readIdentifier()
+            guard consume() == .symbol("(") else {
+                throw ParserError.unexpectedToken
+            }
+            let parameterTypes = try readParameterTypes()
+            guard consume() == .symbol(")"), consume() == .symbol("->") else {
+                throw ParserError.unexpectedToken
+            }
+            let returnType = try readIdentifier()
+            guard consume() == .symbol("{") else {
+                throw ParserError.unexpectedToken
+            }
+
+            skipNewlines()
+            let failures = try readFailures()
+            skipNewlines()
+            guard consume() == .symbol("}") else {
+                throw ParserError.unexpectedToken
+            }
+
+            return .builtinSignature(BuiltinSignature(
+                name: name,
+                parameterTypes: parameterTypes,
+                returnType: returnType,
+                failures: failures
+            ))
+        }
+
+        private mutating func readIdentifier() throws -> Swift.String {
+            guard case let .identifier(name) = consume() else {
+                throw ParserError.unexpectedToken
+            }
+            return name
+        }
+
+        private mutating func readParameterTypes() throws -> [Swift.String] {
+            if current == .symbol(")") { return [] }
+
+            var types = [try readIdentifier()]
+            while current == .symbol(",") {
+                _ = consume()
+                types.append(try readIdentifier())
+            }
+            return types
+        }
+
+        private mutating func readFailures() throws -> [Swift.String] {
+            guard consume() == .keywordFailures, consume() == .symbol("{") else {
+                throw ParserError.unexpectedToken
+            }
+
+            skipNewlines()
+            var failures: [Swift.String] = []
+            if current != .symbol("}") {
+                failures.append(try readIdentifier())
+                while current == .symbol(",") {
+                    _ = consume()
+                    skipNewlines()
+                    failures.append(try readIdentifier())
+                }
+                skipNewlines()
+            }
+
+            guard consume() == .symbol("}") else {
+                throw ParserError.unexpectedToken
+            }
+            return failures
         }
 
         private mutating func readExpression() throws -> Expression {
