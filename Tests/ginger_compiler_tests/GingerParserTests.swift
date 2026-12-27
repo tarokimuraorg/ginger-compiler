@@ -31,7 +31,7 @@ struct GingerParserTests {
 
     @Test(arguments: [
         "+ 1", "1 +", "1 + 2 +", "1 + + 2", "1 +\n", "1 +\n2", "\n1 + 2",
-        "add(1, 2)", "add(add(1, 2), 3)", "(1 + 2)",
+        "(1 + 2)",
     ])
     func expectsIntegerAtOperandPosition(_ source: String) throws {
         let expression = try Ginger.Lexer.tokenize(source)

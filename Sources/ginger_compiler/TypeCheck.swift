@@ -7,6 +7,7 @@
 
 enum TypeCheckError: Error, Equatable {
     case unsupportedType(String)
+    case unsupportedFunctionCall(Swift.String)
     case integerLiteralOutOfRange(Swift.String)
 }
 
@@ -37,6 +38,9 @@ struct TypeChecker {
             let lhs = try checkExpression(left)
             let rhs = try checkExpression(right)
             return .addition(lhs, rhs)
+
+        case let .functionCall(name, _):
+            throw TypeCheckError.unsupportedFunctionCall(name)
         }
     }
 }
