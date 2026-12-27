@@ -118,7 +118,7 @@ struct GingerLexerTests {
         #expect(!tokens.isEmpty)
     }
 
-    @Test(arguments: ["var x: Int = add(1, 2)", "builtin sig add(Int, Int) -> Int { failures { IntegerOverflow } }"])
+    @Test(arguments: ["builtin sig add(Int, Int) -> Int { failures { IntegerOverflow } }"])
     func parserStillRejectsUnsupportedStatements(_ source: String) throws {
         let tokens = try Ginger.Lexer.tokenize(source)
         #expect(throws: Ginger.ParserError.self) {

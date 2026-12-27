@@ -64,13 +64,45 @@ extension Ginger {
         }
 
         private mutating func readExpression() throws -> Expression {
-            var expression = try readInteger()
+            var expression = try readPrimary()
             while current == .symbol("+") {
                 position += 1
-                let rhs = try readInteger()
+                let rhs = try readPrimary()
                 expression = .addition(expression, rhs)
             }
             return expression
+        }
+
+        private mutating func readPrimary() throws -> Expression {
+            switch current {
+            case .integer:
+                return try readInteger()
+            case .identifier:
+                return try readFunctionCall()
+            default:
+                throw ParserError.expectedInteger
+            }
+        }
+
+        private mutating func readFunctionCall() throws -> Expression {
+            guard case let .identifier(name) = consume(),
+                  consume() == .symbol("(") else {
+                throw ParserError.unexpectedToken
+            }
+
+            var arguments: [Expression] = []
+            if current != .symbol(")") {
+                arguments.append(try readExpression())
+                while current == .symbol(",") {
+                    _ = consume()
+                    arguments.append(try readExpression())
+                }
+            }
+
+            guard consume() == .symbol(")") else {
+                throw ParserError.unexpectedToken
+            }
+            return .functionCall(name: name, arguments: arguments)
         }
 
         private mutating func readInteger() throws -> Expression {
