@@ -5,5 +5,6 @@ extension Ginger {
             typeName: Swift.String,
             value: Expression
         )
+        case builtinSignature(BuiltinSignature)
     }
 }

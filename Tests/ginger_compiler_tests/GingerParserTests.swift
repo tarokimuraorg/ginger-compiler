@@ -20,7 +20,6 @@ struct GingerParserTests {
         "var x: Int =", "var x: Int = // missing\n\n",
         "var = 1", "var x Int = 1", "var x: = 1", "var x: Int 1",
         "var\nx:Int=1", "var x\n:Int=1", "var x:\nInt=1", "var x:Int\n=1",
-        "builtin sig add(Int, Int) -> Int {\n    failures { IntegerOverflow }\n}",
     ])
     func rejectsInvalidDeclaration(_ source: String) throws {
         let tokens = try Ginger.Lexer.tokenize(source)
