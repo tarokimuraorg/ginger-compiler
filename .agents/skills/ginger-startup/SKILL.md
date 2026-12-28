@@ -39,6 +39,37 @@ export XDG_CACHE_HOME=/workspace/.cache
 export CLANG_MODULE_CACHE_PATH=/workspace/.cache/clang/ModuleCache
 ```
 
+## リポジトリの最新性確認
+
+新規タスクの作業開始前に、必ずリモートリポジトリの最新情報を取得してください。
+
+`git remote -v` で `origin` が `tarokimuraorg/ginger-compiler` を指していることを確認したうえで、以下を実行してください。
+
+```bash
+set -euo pipefail
+
+git fetch origin
+
+git branch --show-current
+git status --short
+git rev-parse HEAD
+git rev-parse origin/main
+```
+
+新規開発作業は、最新の `origin/main` を起点とします。
+
+`HEAD` と `origin/main` が異なる場合は、両方のコミットIDおよび差異を報告し、
+新規開発作業を開始せず、ユーザーの指示を待ってください。
+
+既存の作業を継続する場合は、現在の作業ブランチと変更内容を維持してください。
+
+`git fetch` が失敗した場合は作業を停止し、その原因を報告してください。
+
+`git fetch` は作業開始時の必須操作として許可します。
+
+ただし、ユーザーの明示的な許可なく、`git pull`、`git merge`、`git rebase`、`git reset`、
+ブランチの切り替えを実行してはいけません。
+
 ## 作業開始前の確認
 
 ```bash
