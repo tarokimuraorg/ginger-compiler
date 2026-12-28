@@ -360,7 +360,11 @@ func executesGeneratedLLVMIR() throws {
         try LLVMIRGenerator.write(checked, to: irURL)
 
         let compiler = Process()
+        #if os(macOS)
         compiler.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+        #else
+        compiler.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        #endif
         compiler.arguments = [
             "clang",
             irURL.path,
@@ -371,7 +375,10 @@ func executesGeneratedLLVMIR() throws {
         try compiler.run()
         compiler.waitUntilExit()
 
-        #expect(compiler.terminationStatus == 0)
+        #expect(
+            compiler.terminationStatus == 0,
+            "LLVM IR compilation failed. Check that clang is available and review its diagnostics."
+        )
 
         guard compiler.terminationStatus == 0 else {
             continue
