@@ -10,6 +10,19 @@ extension Ginger {
             return expression
         }
 
+        static func parseProgram(_ tokens: [Token]) throws -> Program {
+            var parser = Parser(tokens: tokens)
+            parser.skipNewlines()
+            var statements = [try parser.readDeclaration()]
+            while parser.current == .newline {
+                parser.skipNewlines()
+                if parser.current == nil { break }
+                statements.append(try parser.readDeclaration())
+            }
+            try parser.requireEnd()
+            return Program(statements: statements)
+        }
+
         static func parseStatement(_ tokens: [Token]) throws -> Statement {
             var parser = Parser(tokens: tokens)
             parser.skipNewlines()

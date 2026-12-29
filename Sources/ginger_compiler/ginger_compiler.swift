@@ -28,11 +28,11 @@ struct GingerCompiler {
         )
 
         let tokens = try Ginger.Lexer.tokenize(source)
-        let statement = try Ginger.Parser.parseStatement(tokens)
+        let program = try Ginger.Parser.parseProgram(tokens)
 
-        let checkedStatement = try TypeChecker.check(statement)
+        let checkedProgram = try TypeChecker.check(program)
 
-        try LLVMIRGenerator.write(checkedStatement, to: outputURL)
+        try LLVMIRGenerator.write(checkedProgram, to: outputURL)
 
         print("Generated: \(outputURL.path)")
     }

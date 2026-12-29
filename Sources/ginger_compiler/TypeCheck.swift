@@ -20,6 +20,20 @@ enum TypeCheckError: Error, Equatable {
 }
 
 struct TypeChecker {
+    static func check(_ program: Ginger.Program) throws -> Ginger.CheckedProgram {
+        var registry = Ginger.FunctionRegistry()
+        var statements: [Ginger.CheckedStatement] = []
+        for statement in program.statements {
+            switch statement {
+            case let .builtinSignature(signature):
+                try registry.register(checkBuiltinSignature(signature))
+            case .variableDeclaration:
+                statements.append(try check(statement, registry: registry))
+            }
+        }
+        return Ginger.CheckedProgram(statements: statements)
+    }
+
     static func checkBuiltinSignature(
         _ signature: Ginger.BuiltinSignature
     ) throws -> Ginger.CheckedBuiltinSignature {
