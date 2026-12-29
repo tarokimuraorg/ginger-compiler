@@ -1,18 +1,22 @@
 import Foundation
 
+enum LLVMIRGenerationError: Error, Equatable {
+    case unsupportedFunctionCall(Swift.String)
+}
+
 struct LLVMIRGenerator {
 
-    static func generate(_ statement: Ginger.CheckedStatement) -> String {
+    static func generate(_ statement: Ginger.CheckedStatement) throws -> String {
         switch statement {
         case let .variableDeclaration(_, value):
-            return generateExpression(value)
+            return try generateExpression(value)
         }
     }
 
-    private static func generateExpression(_ value: Ginger.CheckedExpression) -> String {
+    private static func generateExpression(_ value: Ginger.CheckedExpression) throws -> String {
 
         var emitter = IREmitter()
-        _ = emitter.emit(value)
+        _ = try emitter.emit(value)
 
         let instructions = emitter.lines.joined(separator: "\n")
 
@@ -29,7 +33,7 @@ struct LLVMIRGenerator {
     }
 
     static func write(_ statement: Ginger.CheckedStatement, to url: URL) throws {
-        let ir = generate(statement)
+        let ir = try generate(statement)
 
         try ir.write(
             to: url,
@@ -45,15 +49,15 @@ private struct IREmitter {
     var lines: [String] = []
     private var nextIndex = 0
 
-    mutating func emit(_ expression: Ginger.CheckedExpression) -> String {
+    mutating func emit(_ expression: Ginger.CheckedExpression) throws -> String {
         switch expression {
 
         case let .integer(value):
             return String(value.rawValue)
 
         case let .addition(left, right):
-            let lhs = emit(left)
-            let rhs = emit(right)
+            let lhs = try emit(left)
+            let rhs = try emit(right)
 
             let index = nextIndex
             nextIndex += 1
@@ -68,6 +72,9 @@ private struct IREmitter {
             lines.append("next\(index):")
 
             return result
+
+        case let .functionCall(signature, _):
+            throw LLVMIRGenerationError.unsupportedFunctionCall(signature.name)
         }
     }
 }

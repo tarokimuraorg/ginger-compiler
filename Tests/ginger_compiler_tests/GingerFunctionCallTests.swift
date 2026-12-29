@@ -90,7 +90,7 @@ struct GingerFunctionCallTests {
     func typeCheckerRejectsCallWithoutCheckingArguments(_ source: String, _ name: String) throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
         let statement = try Ginger.Parser.parseStatement(tokens)
-        #expect(throws: TypeCheckError.unsupportedFunctionCall(name)) {
+        #expect(throws: TypeCheckError.undefinedFunction(name)) {
             try TypeChecker.check(statement)
         }
     }
