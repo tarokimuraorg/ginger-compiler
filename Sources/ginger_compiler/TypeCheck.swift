@@ -10,7 +10,12 @@ enum TypeCheckError: Error, Equatable {
     case unsupportedFailure(Swift.String)
     case duplicateFailure(Swift.String)
     case unsupportedBuiltinSignature(Swift.String)
-    case unsupportedFunctionCall(Swift.String)
+    case undefinedFunction(Swift.String)
+    case argumentCountMismatch(name: Swift.String, expected: Swift.Int, actual: Swift.Int)
+    case argumentTypeMismatch(
+        name: Swift.String, position: Swift.Int, expected: Ginger.`Type`, actual: Ginger.`Type`
+    )
+    case initializerTypeMismatch(name: Swift.String, expected: Ginger.`Type`, actual: Ginger.`Type`)
     case integerLiteralOutOfRange(Swift.String)
 }
 
@@ -47,22 +52,28 @@ struct TypeChecker {
         return .int
     }
 
-    static func check(_ statement: Ginger.Statement) throws -> Ginger.CheckedStatement {
+    static func check(
+        _ statement: Ginger.Statement,
+        registry: Ginger.FunctionRegistry = .init()
+    ) throws -> Ginger.CheckedStatement {
         switch statement {
         case let .builtinSignature(signature):
             throw TypeCheckError.unsupportedBuiltinSignature(signature.name)
 
         case let .variableDeclaration(name, typeName, value):
-            guard typeName == "Int" else {
-                throw TypeCheckError.unsupportedType(typeName)
+            let declaredType = try checkType(typeName)
+            let initializer = try checkExpression(value, registry: registry)
+            guard initializer.type == declaredType else {
+                throw TypeCheckError.initializerTypeMismatch(
+                    name: name, expected: declaredType, actual: initializer.type
+                )
             }
-
-            return .variableDeclaration(name: name, value: try checkExpression(value))
+            return .variableDeclaration(name: name, value: initializer)
         }
     }
 
     private static func checkExpression(
-        _ expression: Ginger.Expression
+        _ expression: Ginger.Expression, registry: Ginger.FunctionRegistry
     ) throws -> Ginger.CheckedExpression {
         switch expression {
         case let .integer(literal):
@@ -72,12 +83,32 @@ struct TypeChecker {
             return .integer(value)
 
         case let .addition(left, right):
-            let lhs = try checkExpression(left)
-            let rhs = try checkExpression(right)
+            let lhs = try checkExpression(left, registry: registry)
+            let rhs = try checkExpression(right, registry: registry)
             return .addition(lhs, rhs)
 
-        case let .functionCall(name, _):
-            throw TypeCheckError.unsupportedFunctionCall(name)
+        case let .functionCall(name, arguments):
+            guard let signature = registry.lookup(name) else {
+                throw TypeCheckError.undefinedFunction(name)
+            }
+            guard arguments.count == signature.parameterTypes.count else {
+                throw TypeCheckError.argumentCountMismatch(
+                    name: name, expected: signature.parameterTypes.count, actual: arguments.count
+                )
+            }
+
+            var checkedArguments: [Ginger.CheckedExpression] = []
+            for (index, argument) in arguments.enumerated() {
+                let checked = try checkExpression(argument, registry: registry)
+                let expected = signature.parameterTypes[index]
+                guard checked.type == expected else {
+                    throw TypeCheckError.argumentTypeMismatch(
+                        name: name, position: index + 1, expected: expected, actual: checked.type
+                    )
+                }
+                checkedArguments.append(checked)
+            }
+            return .functionCall(signature: signature, arguments: checkedArguments)
         }
     }
 }
