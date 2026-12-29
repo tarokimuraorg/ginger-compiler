@@ -2,6 +2,7 @@ import Foundation
 
 enum LLVMIRGenerationError: Error, Equatable {
     case unsupportedFunctionCall(Swift.String)
+    case argumentCountMismatch(name: Swift.String, expected: Swift.Int, actual: Swift.Int)
 }
 
 struct LLVMIRGenerator {
@@ -58,23 +59,40 @@ private struct IREmitter {
         case let .addition(left, right):
             let lhs = try emit(left)
             let rhs = try emit(right)
+            return emitCheckedAdd(lhs, rhs)
 
-            let index = nextIndex
-            nextIndex += 1
-
-            let result = "%sum\(index)"
-
-            lines.append("    \(result) = add i64 \(lhs), \(rhs)")
-            lines.append("    %too_high\(index) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
-            lines.append("    %too_low\(index) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
-            lines.append("    %invalid\(index) = or i1 %too_high\(index), %too_low\(index)")
-            lines.append("    br i1 %invalid\(index), label %overflow, label %next\(index)")
-            lines.append("next\(index):")
-
-            return result
-
-        case let .functionCall(signature, _):
-            throw LLVMIRGenerationError.unsupportedFunctionCall(signature.name)
+        case let .functionCall(signature, arguments):
+            guard signature == Self.checkedAddSignature else {
+                throw LLVMIRGenerationError.unsupportedFunctionCall(signature.name)
+            }
+            guard arguments.count == 2 else {
+                throw LLVMIRGenerationError.argumentCountMismatch(
+                    name: signature.name, expected: 2, actual: arguments.count
+                )
+            }
+            let lhs = try emit(arguments[0])
+            let rhs = try emit(arguments[1])
+            return emitCheckedAdd(lhs, rhs)
         }
+    }
+
+    private static let checkedAddSignature = Ginger.CheckedBuiltinSignature(
+        name: "add", parameterTypes: [.int, .int], returnType: .int, failures: [.integerOverflow]
+    )
+
+    private mutating func emitCheckedAdd(_ lhs: String, _ rhs: String) -> String {
+        let index = nextIndex
+        nextIndex += 1
+
+        let result = "%sum\(index)"
+
+        lines.append("    \(result) = add i64 \(lhs), \(rhs)")
+        lines.append("    %too_high\(index) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
+        lines.append("    %too_low\(index) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
+        lines.append("    %invalid\(index) = or i1 %too_high\(index), %too_low\(index)")
+        lines.append("    br i1 %invalid\(index), label %overflow, label %next\(index)")
+        lines.append("next\(index):")
+
+        return result
     }
 }
