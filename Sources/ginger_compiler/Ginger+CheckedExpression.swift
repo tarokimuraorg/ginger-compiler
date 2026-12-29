@@ -1,14 +1,14 @@
 extension Ginger {
     indirect enum CheckedExpression: Equatable {
         case integer(Ginger.Int)
-        case addition(CheckedExpression, CheckedExpression)
+        case addition(signature: CheckedBuiltinSignature, left: CheckedExpression, right: CheckedExpression)
         case functionCall(signature: CheckedBuiltinSignature, arguments: [CheckedExpression])
 
         var type: Ginger.`Type` {
             switch self {
-            case .integer, .addition:
+            case .integer:
                 return .int
-            case let .functionCall(signature, _):
+            case let .addition(signature, _, _), let .functionCall(signature, _):
                 return signature.returnType
             }
         }

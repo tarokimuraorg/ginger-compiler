@@ -54,7 +54,9 @@ struct GingerFunctionCallCheckingTests {
 
     @Test
     func preservesAdditionArgument() throws {
-        let arguments: [Ginger.CheckedExpression] = try [.addition(integer(1), integer(2)), integer(3)]
+        let arguments: [Ginger.CheckedExpression] = try [
+            .addition(signature: add, left: integer(1), right: integer(2)), integer(3)
+        ]
         let checked = try check("add(1 + 2, 3)")
         #expect(checked == .variableDeclaration(
             name: "x", value: .functionCall(signature: add, arguments: arguments)

@@ -97,32 +97,38 @@ struct TypeChecker {
             return .integer(value)
 
         case let .addition(left, right):
-            let lhs = try checkExpression(left, registry: registry)
-            let rhs = try checkExpression(right, registry: registry)
-            return .addition(lhs, rhs)
+            let (signature, operands) = try checkArguments("add", [left, right], registry: registry)
+            return .addition(signature: signature, left: operands[0], right: operands[1])
 
         case let .functionCall(name, arguments):
-            guard let signature = registry.lookup(name) else {
-                throw TypeCheckError.undefinedFunction(name)
-            }
-            guard arguments.count == signature.parameterTypes.count else {
-                throw TypeCheckError.argumentCountMismatch(
-                    name: name, expected: signature.parameterTypes.count, actual: arguments.count
+            let (signature, checked) = try checkArguments(name, arguments, registry: registry)
+            return .functionCall(signature: signature, arguments: checked)
+        }
+    }
+
+    private static func checkArguments(
+        _ name: Swift.String, _ arguments: [Ginger.Expression], registry: Ginger.FunctionRegistry
+    ) throws -> (Ginger.CheckedBuiltinSignature, [Ginger.CheckedExpression]) {
+        guard let signature = registry.lookup(name) else {
+            throw TypeCheckError.undefinedFunction(name)
+        }
+        guard arguments.count == signature.parameterTypes.count else {
+            throw TypeCheckError.argumentCountMismatch(
+                name: name, expected: signature.parameterTypes.count, actual: arguments.count
+            )
+        }
+
+        var checkedArguments: [Ginger.CheckedExpression] = []
+        for (index, argument) in arguments.enumerated() {
+            let checked = try checkExpression(argument, registry: registry)
+            let expected = signature.parameterTypes[index]
+            guard checked.type == expected else {
+                throw TypeCheckError.argumentTypeMismatch(
+                    name: name, position: index + 1, expected: expected, actual: checked.type
                 )
             }
-
-            var checkedArguments: [Ginger.CheckedExpression] = []
-            for (index, argument) in arguments.enumerated() {
-                let checked = try checkExpression(argument, registry: registry)
-                let expected = signature.parameterTypes[index]
-                guard checked.type == expected else {
-                    throw TypeCheckError.argumentTypeMismatch(
-                        name: name, position: index + 1, expected: expected, actual: checked.type
-                    )
-                }
-                checkedArguments.append(checked)
-            }
-            return .functionCall(signature: signature, arguments: checkedArguments)
+            checkedArguments.append(checked)
         }
+        return (signature, checkedArguments)
     }
 }

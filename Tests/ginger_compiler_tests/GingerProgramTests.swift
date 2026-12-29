@@ -72,11 +72,57 @@ struct GingerProgramTests {
         }
     }
 
-    @Test
-    func rejectsUnimplementedContractAtEmission() throws {
-        let checked = try check("builtin sig add(Int, Int) -> Int { failures {} }\n" + first)
+    @Test(arguments: ["1 + 2", "add(1, 2)"])
+    func rejectsUnimplementedContractAtEmission(_ expression: String) throws {
+        let checked = try check("builtin sig add(Int, Int) -> Int { failures {} }\nvar x: Int = " + expression)
         #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall("add")) {
             try LLVMIRGenerator.generate(checked)
+        }
+    }
+
+    @Test
+    func sharesSignatureAcrossDistinctNestedExpressions() throws {
+        let program = try check(signature + "\nvar x: Int = add(1, 2) + 3")
+        let statement = try #require(program.statements.first)
+        guard case let .variableDeclaration(_, value) = statement,
+              case let .addition(infixSignature, left, _) = value,
+              case let .functionCall(callSignature, _) = left else {
+            Issue.record("Expected an addition with a function call on the left")
+            return
+        }
+        #expect(infixSignature == callSignature)
+        #expect(infixSignature.failures == [.integerOverflow])
+        #expect(value.type == infixSignature.returnType)
+    }
+
+    @Test
+    func requiresPriorBinaryAddContract() throws {
+        let source = "var x: Int = 1 + 2"
+        for input in [source, source + "\n" + signature, "var x: Int = 9007199254740992 + 1"] {
+            #expect(throws: TypeCheckError.undefinedFunction("add")) { try check(input) }
+        }
+        let unary = "builtin sig add(Int) -> Int { failures { IntegerOverflow } }"
+        #expect(throws: TypeCheckError.argumentCountMismatch(name: "add", expected: 1, actual: 2)) {
+            try check(unary + "\n" + source)
+        }
+    }
+
+    @Test
+    func emitsIdenticalIRForBothForms() throws {
+        let infixIR = try LLVMIRGenerator.generate(check(signature + "\nvar x: Int = 1 + 2"))
+        let callIR = try LLVMIRGenerator.generate(check(signature + "\n" + first))
+        #expect(infixIR == callIR)
+    }
+
+    @Test
+    func rejectsInvalidCheckedAddition() throws {
+        let invalid = Ginger.CheckedBuiltinSignature(
+            name: "other", parameterTypes: [.int, .int], returnType: .int, failures: [.integerOverflow]
+        )
+        let one = Ginger.CheckedExpression.integer(try #require(Ginger.Int(1)))
+        let value = Ginger.CheckedExpression.addition(signature: invalid, left: one, right: one)
+        #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall("other")) {
+            try LLVMIRGenerator.generate(.variableDeclaration(name: "x", value: value))
         }
     }
 
@@ -103,6 +149,10 @@ struct GingerProgramTests {
 
     @Test(arguments: [
         ("var x: Int = add(1, 2)", Int32(0)),
+        ("var x: Int = 1 + 2", 0),
+        ("var x: Int = add(1, 2) + 3\nvar y: Int = add(4 + 5, 6)", 0),
+        ("var x: Int = 9007199254740991 + 1", 1),
+        ("var x: Int = add(9007199254740991, 1)", 1),
         ("var x: Int = add(1, 2)\nvar y: Int = add(3, 4)", 0),
         ("var x: Int = add(add(1, 2), 3)", 0),
         ("var x: Int = add(9007199254740991, 1)\nvar y: Int = add(3, 4)", 1),
