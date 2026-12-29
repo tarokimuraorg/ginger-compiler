@@ -326,6 +326,21 @@ func generatesLLVMIRForChainedAddition() throws {
 
 @Test
 func executesGeneratedLLVMIR() throws {
+    let cases: [(source: String, expected: Int32)] = [
+        ("var x:Int=1", 0),
+        ("var x:Int=1+2", 0),
+        ("var x:Int=1+2+3", 0),
+        ("var x:Int=9007199254740991+1+0", 1)
+    ]
+
+    for testCase in cases {
+        let tokens = try Ginger.Lexer.tokenize(testCase.source)
+        let statement = try Ginger.Parser.parseStatement(tokens)
+        try expectLLVMExit(TypeChecker.check(statement), expected: testCase.expected)
+    }
+}
+
+func expectLLVMExit(_ checked: Ginger.CheckedStatement, expected: Int32) throws {
     let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString)
 
@@ -338,60 +353,46 @@ func executesGeneratedLLVMIR() throws {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    let cases: [(source: String, expected: Int32)] = [
-        ("var x:Int=1", 0),
-        ("var x:Int=1+2", 0),
-        ("var x:Int=1+2+3", 0),
-        ("var x:Int=9007199254740991+1+0", 1)
+    let irURL = directory
+        .appendingPathComponent("program.ll")
+
+    let executableURL = directory
+        .appendingPathComponent("program")
+
+    try LLVMIRGenerator.write(checked, to: irURL)
+
+    let compiler = Process()
+    #if os(macOS)
+    compiler.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+    #else
+    compiler.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    #endif
+    compiler.arguments = [
+        "clang",
+        irURL.path,
+        "-o",
+        executableURL.path
     ]
 
-    for (index, testCase) in cases.enumerated() {
-        let tokens = try Ginger.Lexer.tokenize(testCase.source)
-        let statement = try Ginger.Parser.parseStatement(tokens)
+    try compiler.run()
+    compiler.waitUntilExit()
 
-        let checked = try TypeChecker.check(statement)
+    #expect(
+        compiler.terminationStatus == 0,
+        "LLVM IR compilation failed. Check that clang is available and review its diagnostics."
+    )
 
-        let irURL = directory
-            .appendingPathComponent("case\(index).ll")
-
-        let executableURL = directory
-            .appendingPathComponent("case\(index)")
-
-        try LLVMIRGenerator.write(checked, to: irURL)
-
-        let compiler = Process()
-        #if os(macOS)
-        compiler.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-        #else
-        compiler.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        #endif
-        compiler.arguments = [
-            "clang",
-            irURL.path,
-            "-o",
-            executableURL.path
-        ]
-
-        try compiler.run()
-        compiler.waitUntilExit()
-
-        #expect(
-            compiler.terminationStatus == 0,
-            "LLVM IR compilation failed. Check that clang is available and review its diagnostics."
-        )
-
-        guard compiler.terminationStatus == 0 else {
-            continue
-        }
-
-        let program = Process()
-        program.executableURL = executableURL
-
-        try program.run()
-        program.waitUntilExit()
-
-        #expect(program.terminationStatus == testCase.expected)
+    guard compiler.terminationStatus == 0 else {
+        return
     }
+
+    let program = Process()
+    program.executableURL = executableURL
+
+    try program.run()
+    program.waitUntilExit()
+
+    #expect(program.terminationStatus == expected)
 }
 
 @Test

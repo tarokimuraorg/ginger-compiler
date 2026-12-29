@@ -86,11 +86,92 @@ struct GingerFunctionCallCheckingTests {
         #expect(throws: expected) { try check(source) }
     }
 
-    @Test(arguments: ["add(1, 2)", "1 + 2 + add(1, 2)"])
+    @Test(arguments: ["identity(1)", "1 + 2 + identity(1)", "add(1, identity(2))"])
     func rejectsCallsDuringIRGeneration(_ source: String) throws {
         let checked = try check(source)
-        #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall("add")) {
+        #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall("identity")) {
             try LLVMIRGenerator.generate(checked)
         }
+    }
+
+    @Test(arguments: [
+        ("add(1, 2)", ["1, 2"]),
+        ("add(add(1, 2), 3)", ["1, 2", "%sum0, 3"]),
+        ("add(1, add(2, 3))", ["2, 3", "1, %sum0"]),
+        ("add(1, 2) + 3", ["1, 2", "%sum0, 3"]),
+        ("add(1 + 2, 3)", ["1, 2", "%sum0, 3"]),
+        ("add(add(1, 2), add(3, 4))", ["1, 2", "3, 4", "%sum0, %sum1"]),
+        ("add(9007199254740991, 1)", ["9007199254740991, 1"]),
+    ])
+    func emitsCheckedAdds(_ source: String, _ operands: [String]) throws {
+        let ir = try LLVMIRGenerator.generate(check(source))
+        let lines = ir.split(separator: "\n")
+        #expect(lines.filter { $0.contains("add i64") }.count == operands.count)
+        for (i, pair) in operands.enumerated() {
+            let block = """
+                %sum\(i) = add i64 \(pair)
+                %too_high\(i) = icmp sgt i64 %sum\(i), 9007199254740991
+                %too_low\(i) = icmp slt i64 %sum\(i), -9007199254740991
+                %invalid\(i) = or i1 %too_high\(i), %too_low\(i)
+                br i1 %invalid\(i), label %overflow, label %next\(i)
+            next\(i):
+            """
+            #expect(ir.contains(block))
+            #expect(lines.filter { $0 == "next\(i):" }.count == 1)
+        }
+    }
+
+    @Test(arguments: [
+        ("other", 2, ["IntegerOverflow"]),
+        ("add", 1, ["IntegerOverflow"]),
+        ("add", 2, []),
+    ])
+    func rejectsUnsupportedContracts(_ name: String, _ count: Int, _ failures: [String]) throws {
+        var registry = Ginger.FunctionRegistry()
+        try registry.register(TypeChecker.checkBuiltinSignature(.init(
+            name: name, parameterTypes: Array(repeating: "Int", count: count),
+            returnType: "Int", failures: failures
+        )))
+        let args = count == 1 ? "1" : "1, 2"
+        let tokens = try Ginger.Lexer.tokenize("var x: Int = \(name)(\(args))")
+        let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
+        #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall(name)) {
+            try LLVMIRGenerator.generate(checked)
+        }
+    }
+
+    @Test(arguments: [0, 1, 3])
+    func rejectsMalformedCallsBeforeEmittingArguments(_ count: Int) throws {
+        let zero = try #require(registry.lookup("zero"))
+        let unsupported = Ginger.CheckedExpression.functionCall(signature: zero, arguments: [])
+        let call = Ginger.CheckedExpression.functionCall(
+            signature: add, arguments: Array(repeating: unsupported, count: count)
+        )
+        #expect(throws: LLVMIRGenerationError.argumentCountMismatch(
+            name: "add", expected: 2, actual: count
+        )) {
+            try LLVMIRGenerator.generate(.variableDeclaration(name: "x", value: call))
+        }
+    }
+
+    @Test(arguments: [
+        ("add(1, 2)", Int32(0)),
+        ("add(add(1, 2), 3)", 0),
+        ("add(9007199254740990, 1)", 0),
+        ("add(9007199254740991, 1)", 1),
+        ("add(1 + 2, add(3, 4))", 0),
+        ("add(0, add(9007199254740991, 1))", 1),
+    ])
+    func executesBuiltinAdd(_ source: String, _ expected: Int32) throws {
+        try expectLLVMExit(check(source), expected: expected)
+    }
+
+    @Test
+    func detectsUnderflowAtRuntime() throws {
+        // Negative literals cannot be parsed yet.
+        let call = Ginger.CheckedExpression.functionCall(
+            signature: add, arguments: try [integer(Ginger.Int.minValue), integer(-1)]
+        )
+        try expectLLVMExit(.variableDeclaration(name: "x", value: call), expected: 1)
     }
 }
