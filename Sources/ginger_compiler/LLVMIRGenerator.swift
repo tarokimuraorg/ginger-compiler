@@ -8,16 +8,17 @@ enum LLVMIRGenerationError: Error, Equatable {
 struct LLVMIRGenerator {
 
     static func generate(_ statement: Ginger.CheckedStatement) throws -> String {
-        switch statement {
-        case let .variableDeclaration(_, value):
-            return try generateExpression(value)
-        }
+        try generate(Ginger.CheckedProgram(statements: [statement]))
     }
 
-    private static func generateExpression(_ value: Ginger.CheckedExpression) throws -> String {
-
+    static func generate(_ program: Ginger.CheckedProgram) throws -> String {
         var emitter = IREmitter()
-        _ = try emitter.emit(value)
+        for statement in program.statements {
+            switch statement {
+            case let .variableDeclaration(_, value):
+                _ = try emitter.emit(value)
+            }
+        }
 
         let instructions = emitter.lines.joined(separator: "\n")
 
@@ -34,7 +35,11 @@ struct LLVMIRGenerator {
     }
 
     static func write(_ statement: Ginger.CheckedStatement, to url: URL) throws {
-        let ir = try generate(statement)
+        try write(Ginger.CheckedProgram(statements: [statement]), to: url)
+    }
+
+    static func write(_ program: Ginger.CheckedProgram, to url: URL) throws {
+        let ir = try generate(program)
 
         try ir.write(
             to: url,

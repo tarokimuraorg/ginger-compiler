@@ -341,6 +341,10 @@ func executesGeneratedLLVMIR() throws {
 }
 
 func expectLLVMExit(_ checked: Ginger.CheckedStatement, expected: Int32) throws {
+    try expectLLVMExit(Ginger.CheckedProgram(statements: [checked]), expected: expected)
+}
+
+func expectLLVMExit(_ checked: Ginger.CheckedProgram, expected: Int32) throws {
     let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString)
 
