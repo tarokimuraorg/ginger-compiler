@@ -84,7 +84,7 @@ struct GingerFunctionCallTests {
     }
 
     @Test(arguments: [
-        ("add(1, 2)", "add"), ("1 + unknownFunction()", "unknownFunction"),
+        ("add(1, 2)", "add"),
         ("outer(add(1, 2), 9223372036854775808)", "outer"),
     ])
     func typeCheckerRejectsCallWithoutCheckingArguments(_ source: String, _ name: String) throws {
@@ -92,6 +92,16 @@ struct GingerFunctionCallTests {
         let statement = try Ginger.Parser.parseStatement(tokens)
         #expect(throws: TypeCheckError.undefinedFunction(name)) {
             try TypeChecker.check(statement)
+        }
+    }
+
+    @Test
+    func rejectsUnknownCallInRightOperand() throws {
+        let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + unknownFunction()")
+        let statement = try Ginger.Parser.parseStatement(tokens)
+        let registry = try registryWithAdd()
+        #expect(throws: TypeCheckError.undefinedFunction("unknownFunction")) {
+            try TypeChecker.check(statement, registry: registry)
         }
     }
 }

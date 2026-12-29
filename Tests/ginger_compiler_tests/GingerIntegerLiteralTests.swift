@@ -74,12 +74,18 @@ struct GingerIntegerLiteralTests {
     @Test
     func preservesLeftAssociativity() throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2 + 3")
-        let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens))
+        let registry = try registryWithAdd()
+        let add = try #require(registry.lookup("add"))
+        let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
         let one = try #require(Ginger.Int(1))
         let two = try #require(Ginger.Int(2))
         let three = try #require(Ginger.Int(3))
         #expect(checked == .variableDeclaration(
-            name: "x", value: .addition(.addition(.integer(one), .integer(two)), .integer(three))
+            name: "x", value: .addition(
+                signature: add,
+                left: .addition(signature: add, left: .integer(one), right: .integer(two)),
+                right: .integer(three)
+            )
         ))
     }
 
@@ -92,11 +98,13 @@ struct GingerIntegerLiteralTests {
         #expect(statement == .variableDeclaration(
             name: "x", typeName: "Int", value: .addition(.integer(maximumLiteral), .integer(oneLiteral))
         ))
-        let checked = try TypeChecker.check(statement)
+        let registry = try registryWithAdd()
+        let add = try #require(registry.lookup("add"))
+        let checked = try TypeChecker.check(statement, registry: registry)
         let maximum = try #require(Ginger.Int(9_007_199_254_740_991))
         let one = try #require(Ginger.Int(1))
         #expect(checked == .variableDeclaration(
-            name: "x", value: .addition(.integer(maximum), .integer(one))
+            name: "x", value: .addition(signature: add, left: .integer(maximum), right: .integer(one))
         ))
         let ir = try LLVMIRGenerator.generate(checked)
         #expect(ir.contains("%sum0 = add i64 9007199254740991, 1"))

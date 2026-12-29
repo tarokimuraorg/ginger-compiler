@@ -61,24 +61,28 @@ private struct IREmitter {
         case let .integer(value):
             return String(value.rawValue)
 
-        case let .addition(left, right):
-            let lhs = try emit(left)
-            let rhs = try emit(right)
-            return emitCheckedAdd(lhs, rhs)
+        case let .addition(signature, left, right):
+            return try emitBuiltin(signature, arguments: [left, right])
 
         case let .functionCall(signature, arguments):
-            guard signature == Self.checkedAddSignature else {
-                throw LLVMIRGenerationError.unsupportedFunctionCall(signature.name)
-            }
-            guard arguments.count == 2 else {
-                throw LLVMIRGenerationError.argumentCountMismatch(
-                    name: signature.name, expected: 2, actual: arguments.count
-                )
-            }
-            let lhs = try emit(arguments[0])
-            let rhs = try emit(arguments[1])
-            return emitCheckedAdd(lhs, rhs)
+            return try emitBuiltin(signature, arguments: arguments)
         }
+    }
+
+    private mutating func emitBuiltin(
+        _ signature: Ginger.CheckedBuiltinSignature, arguments: [Ginger.CheckedExpression]
+    ) throws -> String {
+        guard signature == Self.checkedAddSignature else {
+            throw LLVMIRGenerationError.unsupportedFunctionCall(signature.name)
+        }
+        guard arguments.count == 2 else {
+            throw LLVMIRGenerationError.argumentCountMismatch(
+                name: signature.name, expected: 2, actual: arguments.count
+            )
+        }
+        let lhs = try emit(arguments[0])
+        let rhs = try emit(arguments[1])
+        return emitCheckedAdd(lhs, rhs)
     }
 
     private static let checkedAddSignature = Ginger.CheckedBuiltinSignature(
