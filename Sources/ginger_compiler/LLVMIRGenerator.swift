@@ -1,25 +1,15 @@
 import Foundation
 
-enum LLVMIRGenerationError: Error, Equatable {
+enum LLVMIRGenerationError: Swift.Error, Equatable {
     case undefinedRegister(Ginger.IR.Register)
     case registerAlreadyDefined(Ginger.IR.Register)
-    case unsupportedFunctionCall(Swift.String)
-    case argumentCountMismatch(name: Swift.String, expected: Swift.Int, actual: Swift.Int)
 }
 
 struct LLVMIRGenerator {
-
-    static func generate(_ statement: Ginger.CheckedStatement) throws -> String {
-        try generate(Ginger.CheckedProgram(statements: [statement]))
-    }
-
-    static func generate(_ program: Ginger.CheckedProgram) throws -> String {
-        var emitter = IREmitter()
-        for statement in program.statements {
-            switch statement {
-            case let .variableDeclaration(_, value):
-                _ = try emitter.emit(value)
-            }
+    static func generate(_ program: Ginger.IR.Program) throws -> Swift.String {
+        var emitter = GingerIREmitter()
+        for instruction in program.instructions {
+            try emitter.emit(instruction)
         }
 
         let instructions = emitter.lines.joined(separator: "\n")
@@ -36,60 +26,47 @@ struct LLVMIRGenerator {
         """
     }
 
-    static func write(_ statement: Ginger.CheckedStatement, to url: URL) throws {
-        try write(Ginger.CheckedProgram(statements: [statement]), to: url)
-    }
-
-    static func write(_ program: Ginger.CheckedProgram, to url: URL) throws {
+    static func write(_ program: Ginger.IR.Program, to url: URL) throws {
         let ir = try generate(program)
-
-        try ir.write(
-            to: url,
-            atomically: true,
-            encoding: .utf8
-        )
+        try ir.write(to: url, atomically: true, encoding: .utf8)
     }
-
 }
 
-private struct IREmitter {
-
-    var lines: [String] = []
+private struct GingerIREmitter {
+    private(set) var lines: [String] = []
+    private var values: [Ginger.IR.Register: String] = [:]
     private var nextIndex = 0
 
-    mutating func emit(_ expression: Ginger.CheckedExpression) throws -> String {
-        switch expression {
+    mutating func emit(_ instruction: Ginger.IR.Instruction) throws {
+        switch instruction {
+        case let .constInt(destination, value):
+            try checkDestination(destination)
+            values[destination] = String(value.rawValue)
 
-        case let .integer(value):
-            return String(value.rawValue)
+        case let .checkedAddInt(destination, lhs, rhs):
+            try checkDestination(destination)
+            let left = try read(lhs)
+            let right = try read(rhs)
+            values[destination] = emitCheckedAdd(left, right)
 
-        case let .addition(signature, left, right):
-            return try emitBuiltin(signature, arguments: [left, right])
-
-        case let .functionCall(signature, arguments):
-            return try emitBuiltin(signature, arguments: arguments)
+        case let .storeResult(_, source):
+            // Native code has no named bindings yet.
+            _ = try read(source)
         }
     }
 
-    private mutating func emitBuiltin(
-        _ signature: Ginger.CheckedBuiltinSignature, arguments: [Ginger.CheckedExpression]
-    ) throws -> String {
-        guard signature == Self.checkedAddSignature else {
-            throw LLVMIRGenerationError.unsupportedFunctionCall(signature.name)
+    private func checkDestination(_ register: Ginger.IR.Register) throws {
+        guard values[register] == nil else {
+            throw LLVMIRGenerationError.registerAlreadyDefined(register)
         }
-        guard arguments.count == 2 else {
-            throw LLVMIRGenerationError.argumentCountMismatch(
-                name: signature.name, expected: 2, actual: arguments.count
-            )
-        }
-        let lhs = try emit(arguments[0])
-        let rhs = try emit(arguments[1])
-        return emitCheckedAdd(lhs, rhs)
     }
 
-    private static let checkedAddSignature = Ginger.CheckedBuiltinSignature(
-        name: "add", parameterTypes: [.int, .int], returnType: .int, failures: [.integerOverflow]
-    )
+    private func read(_ register: Ginger.IR.Register) throws -> String {
+        guard let value = values[register] else {
+            throw LLVMIRGenerationError.undefinedRegister(register)
+        }
+        return value
+    }
 
     private mutating func emitCheckedAdd(_ lhs: String, _ rhs: String) -> String {
         let index = nextIndex

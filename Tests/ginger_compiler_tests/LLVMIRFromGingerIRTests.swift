@@ -14,25 +14,25 @@ struct LLVMIRFromGingerIRTests {
     }
 
     @Test(arguments: [
-        ("", Int32(0)),
-        ("var x: Int = 1", 0),
-        ("var x: Int = 1 + 2", 0),
-        ("var x: Int = add(1, 2)", 0),
-        ("var x: Int = 1 + 2 + 3", 0),
-        ("var x: Int = add(1, 2 + 3)", 0),
-        ("var x: Int = add(add(1, 2), 3)", 0),
-        ("var x: Int = 1 + 2\nvar y: Int = add(3, 4 + 5)", 0),
-        ("var x: Int = 9007199254740991 + 0", 0),
-        ("var x: Int = 9007199254740991 + 1", 1),
-        ("var x: Int = add(9007199254740991, 1)\nvar y: Int = 3 + 4", 1),
+        ("", Int32(0), [String]()),
+        ("var x: Int = 1", 0, []),
+        ("var x: Int = 1 + 2", 0, ["1, 2"]),
+        ("var x: Int = add(1, 2)", 0, ["1, 2"]),
+        ("var x: Int = 1 + 2 + 3", 0, ["1, 2", "%sum0, 3"]),
+        ("var x: Int = add(1, 2 + 3)", 0, ["2, 3", "1, %sum0"]),
+        ("var x: Int = add(add(1, 2), 3)", 0, ["1, 2", "%sum0, 3"]),
+        ("var x: Int = 1 + 2\nvar y: Int = add(3, 4 + 5)", 0, ["1, 2", "4, 5", "3, %sum1"]),
+        ("var x: Int = 9007199254740991 + 0", 0, ["9007199254740991, 0"]),
+        ("var x: Int = 9007199254740991 + 1", 1, ["9007199254740991, 1"]),
+        ("var x: Int = add(9007199254740991, 1)\nvar y: Int = 3 + 4", 1, ["9007199254740991, 1", "3, 4"]),
     ])
-    func comparesBothPaths(_ body: String, _ expected: Int32) throws {
+    func compilesThroughGingerIR(_ body: String, _ expected: Int32, _ operands: [String]) throws {
         let checked = try check(signature + body)
         let program = try Ginger.IR.Generator.generate(checked)
-        let direct = try LLVMIRGenerator.generate(checked)
         let lowered = try LLVMIRGenerator.generate(program)
-        #expect(lowered == direct)
-        try expectLLVMExit(checked, expected: expected)
+        let sums = lowered.split(separator: "\n").filter { $0.contains("add i64") }.map(String.init)
+        let expectedSums = operands.enumerated().map { "    %sum\($0.offset) = add i64 \($0.element)" }
+        #expect(sums == expectedSums)
         try expectLLVMExit(expected: expected) { url in
             try LLVMIRGenerator.write(program, to: url)
             let contents = try String(contentsOf: url, encoding: .utf8)

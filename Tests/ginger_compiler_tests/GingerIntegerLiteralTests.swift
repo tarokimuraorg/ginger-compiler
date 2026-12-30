@@ -106,7 +106,7 @@ struct GingerIntegerLiteralTests {
         #expect(checked == .variableDeclaration(
             name: "x", value: .addition(signature: add, left: .integer(maximum), right: .integer(one))
         ))
-        let ir = try LLVMIRGenerator.generate(checked)
+        let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
         #expect(ir.contains("%sum0 = add i64 9007199254740991, 1"))
         #expect(ir.contains("br i1 %invalid0, label %overflow, label %next0"))
     }

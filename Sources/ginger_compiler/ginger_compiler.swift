@@ -31,8 +31,9 @@ struct GingerCompiler {
         let program = try Ginger.Parser.parseProgram(tokens)
 
         let checkedProgram = try TypeChecker.check(program)
+        let irProgram = try Ginger.IR.Generator.generate(checkedProgram)
 
-        try LLVMIRGenerator.write(checkedProgram, to: outputURL)
+        try LLVMIRGenerator.write(irProgram, to: outputURL)
 
         print("Generated: \(outputURL.path)")
     }
