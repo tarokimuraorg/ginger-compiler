@@ -349,6 +349,10 @@ func expectLLVMExit(_ checked: Ginger.CheckedStatement, expected: Int32) throws 
 }
 
 func expectLLVMExit(_ checked: Ginger.CheckedProgram, expected: Int32) throws {
+    try expectLLVMExit(expected: expected) { try LLVMIRGenerator.write(checked, to: $0) }
+}
+
+func expectLLVMExit(expected: Int32, writeIR: (URL) throws -> Void) throws {
     let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString)
 
@@ -367,7 +371,7 @@ func expectLLVMExit(_ checked: Ginger.CheckedProgram, expected: Int32) throws {
     let executableURL = directory
         .appendingPathComponent("program")
 
-    try LLVMIRGenerator.write(checked, to: irURL)
+    try writeIR(irURL)
 
     let compiler = Process()
     #if os(macOS)

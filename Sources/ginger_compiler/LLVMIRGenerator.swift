@@ -1,6 +1,8 @@
 import Foundation
 
 enum LLVMIRGenerationError: Error, Equatable {
+    case undefinedRegister(Ginger.IR.Register)
+    case registerAlreadyDefined(Ginger.IR.Register)
     case unsupportedFunctionCall(Swift.String)
     case argumentCountMismatch(name: Swift.String, expected: Swift.Int, actual: Swift.Int)
 }
