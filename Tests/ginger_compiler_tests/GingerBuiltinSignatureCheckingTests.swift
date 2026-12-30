@@ -15,18 +15,27 @@ struct GingerBuiltinSignatureCheckingTests {
     }
 
     @Test
-    func acceptsEmptyLists() throws {
+    func normalizesNeverToNoFailures() throws {
         let checked = try TypeChecker.checkBuiltinSignature(.init(
-            name: "getValue", parameterTypes: [], returnType: "Int", failures: []
+            name: "getValue", parameterTypes: [], returnType: "Int", failures: ["Never"]
         ))
         #expect(checked == .init(name: "getValue", parameterTypes: [], returnType: .int, failures: []))
+    }
+
+    @Test
+    func rejectsEmptyFailureListInUncheckedSignature() {
+        #expect(throws: TypeCheckError.emptyFailureList) {
+            try TypeChecker.checkBuiltinSignature(.init(
+                name: "f", parameterTypes: [], returnType: "Int", failures: []
+            ))
+        }
     }
 
     @Test(arguments: [1, 2])
     func acceptsAddWithoutRequiredArityOrFailures(_ count: Int) throws {
         let checked = try TypeChecker.checkBuiltinSignature(.init(
             name: "add", parameterTypes: Array(repeating: "Int", count: count),
-            returnType: "Int", failures: []
+            returnType: "Int", failures: ["Never"]
         ))
         #expect(checked.parameterTypes == Array(repeating: .int, count: count))
         #expect(checked.failures.isEmpty)

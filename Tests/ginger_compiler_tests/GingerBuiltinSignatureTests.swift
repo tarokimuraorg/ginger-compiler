@@ -7,15 +7,15 @@ struct GingerBuiltinSignatureTests {
     }
 
     @Test
-    func parsesEmptyLists() throws {
-        let getter = try parse("builtin sig getValue() -> Int { failures {} }")
+    func parsesExplicitNever() throws {
+        let getter = try parse("builtin sig getValue() -> Int { failures { Never } }")
         #expect(getter == .builtinSignature(.init(
-            name: "getValue", parameterTypes: [], returnType: "Int", failures: []
+            name: "getValue", parameterTypes: [], returnType: "Int", failures: ["Never"]
         )))
 
-        let identity = try parse("builtin sig identity(Int) -> Int {\n failures {\n }\n}")
+        let identity = try parse("builtin sig identity(Int) -> Int {\n failures {\n Never\n }\n}")
         #expect(identity == .builtinSignature(.init(
-            name: "identity", parameterTypes: ["Int"], returnType: "Int", failures: []
+            name: "identity", parameterTypes: ["Int"], returnType: "Int", failures: ["Never"]
         )))
     }
 
@@ -67,26 +67,26 @@ struct GingerBuiltinSignatureTests {
         "builtin sig f(T)\n-> T", "builtin sig f(T) ->\nT", "builtin sig f() -> T\n",
     ])
     func rejectsMalformedHeaders(_ header: String) throws {
-        try expectUnexpectedToken(header + " { failures {} }")
+        try expectUnexpectedToken(header + " { failures { Never } }")
     }
 
     @Test(arguments: [",Int", "Int,", "Int,,Bool", "Int Int", "1, 2", "var", "Int\n", "Int\n,Bool"])
     func rejectsInvalidParameters(_ parameters: String) throws {
-        try expectUnexpectedToken("builtin sig f(" + parameters + ") -> T { failures {} }")
+        try expectUnexpectedToken("builtin sig f(" + parameters + ") -> T { failures { Never } }")
     }
 
     @Test(arguments: [
-        ",A", "A,", "A,\n", "A,,B", "A B", "123", "sig", "A\nB", "A\n,B", "A,\n,B",
+        "", "\n", "// comment\n", ",A", "A,", "A,\n", "A,,B", "A B", "123", "sig", "A\nB", "A\n,B", "A,\n,B",
     ])
     func rejectsInvalidFailureLists(_ names: String) throws {
         try expectUnexpectedToken("builtin sig f() -> T { failures { " + names + " } }")
     }
 
     @Test(arguments: [
-        "{}", "failures {} }", "{ failures }", "{ failures\n{} }", "{ failures { A }",
+        "{}", "failures { Never } }", "{ failures }", "{ failures\n{} }", "{ failures { A }",
         "{ failures { A } failures { B } }", "{ failures { A }\n failures { B } }",
-        "{ failures {} }}", "{ failures {} } )", "{ failures {} } extra",
-        "{ failures {} }\nvar x: Int = 1", "{ failures {} }\nbuiltin sig g() -> T { failures {} }",
+        "{ failures { Never } }}", "{ failures { Never } } )", "{ failures { Never } } extra",
+        "{ failures { Never } }\nvar x: Int = 1", "{ failures { Never } }\nbuiltin sig g() -> T { failures { Never } }",
     ])
     func rejectsMalformedBodiesAndExtraTokens(_ body: String) throws {
         try expectUnexpectedToken("builtin sig f() -> T " + body)
@@ -112,7 +112,7 @@ struct GingerBuiltinSignatureTests {
 
     @Test
     func rejectsSignatureAsExpression() throws {
-        let tokens = try Ginger.Lexer.tokenize("builtin sig f() -> T { failures {} }")
+        let tokens = try Ginger.Lexer.tokenize("builtin sig f() -> T { failures { Never } }")
         #expect(throws: Ginger.ParserError.expectedInteger) {
             try Ginger.Parser.parseExpression(tokens)
         }

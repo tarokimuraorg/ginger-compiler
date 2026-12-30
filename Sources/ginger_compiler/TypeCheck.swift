@@ -7,6 +7,8 @@
 
 enum TypeCheckError: Error, Equatable {
     case unsupportedType(String)
+    case emptyFailureList
+    case neverMustBeAlone
     case unsupportedFailure(Swift.String)
     case duplicateFailure(Swift.String)
     case unsupportedBuiltinSignature(Swift.String)
@@ -39,7 +41,21 @@ struct TypeChecker {
     ) throws -> Ginger.CheckedBuiltinSignature {
         let parameterTypes = try signature.parameterTypes.map(checkType)
         let returnType = try checkType(signature.returnType)
-        let failures = try signature.failures.map { name -> Ginger.Failure in
+        let failures = try checkFailures(signature.failures)
+        return .init(
+            name: signature.name, parameterTypes: parameterTypes,
+            returnType: returnType, failures: failures
+        )
+    }
+
+    private static func checkFailures(_ names: [Swift.String]) throws -> [Ginger.Failure] {
+        guard !names.isEmpty else { throw TypeCheckError.emptyFailureList }
+        if names.contains("Never") {
+            guard names.count == 1 else { throw TypeCheckError.neverMustBeAlone }
+            return []
+        }
+
+        let failures = try names.map { name -> Ginger.Failure in
             guard name == "IntegerOverflow" else {
                 throw TypeCheckError.unsupportedFailure(name)
             }
@@ -47,16 +63,13 @@ struct TypeChecker {
         }
 
         var seen = Set<Swift.String>()
-        for name in signature.failures {
+        for name in names {
             guard seen.insert(name).inserted else {
                 throw TypeCheckError.duplicateFailure(name)
             }
         }
 
-        return .init(
-            name: signature.name, parameterTypes: parameterTypes,
-            returnType: returnType, failures: failures
-        )
+        return failures
     }
 
     private static func checkType(_ name: Swift.String) throws -> Ginger.`Type` {

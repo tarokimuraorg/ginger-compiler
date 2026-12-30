@@ -143,16 +143,13 @@ extension Ginger {
             }
 
             skipNewlines()
-            var failures: [Swift.String] = []
-            if current != .symbol("}") {
-                failures.append(try readIdentifier())
-                while current == .symbol(",") {
-                    _ = consume()
-                    skipNewlines()
-                    failures.append(try readIdentifier())
-                }
+            var failures = [try readIdentifier()]
+            while current == .symbol(",") {
+                _ = consume()
                 skipNewlines()
+                failures.append(try readIdentifier())
             }
+            skipNewlines()
 
             guard consume() == .symbol("}") else {
                 throw ParserError.unexpectedToken
