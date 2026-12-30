@@ -172,8 +172,16 @@ extension Ginger {
 
         private mutating func readPrimary() throws -> Expression {
             switch current {
-            case .integer:
-                return try readInteger()
+            case let .integer(literal):
+                position += 1
+                return .integer(literal)
+            case .symbol("("):
+                position += 1
+                let literal = try readNegativeInteger()
+                guard consume() == .symbol(")") else {
+                    throw ParserError.unexpectedToken
+                }
+                return literal
             case .identifier:
                 return try readFunctionCall()
             default:
@@ -189,10 +197,10 @@ extension Ginger {
 
             var arguments: [Expression] = []
             if current != .symbol(")") {
-                arguments.append(try readExpression())
+                arguments.append(try readArgument())
                 while current == .symbol(",") {
                     _ = consume()
-                    arguments.append(try readExpression())
+                    arguments.append(try readArgument())
                 }
             }
 
@@ -202,11 +210,21 @@ extension Ginger {
             return .functionCall(name: name, arguments: arguments)
         }
 
-        private mutating func readInteger() throws -> Expression {
-            guard case let .integer(literal) = consume() else {
+        private mutating func readArgument() throws -> Expression {
+            // 括弧なしの負数は引数全体に限る。区切りは呼び出し側で検査する。
+            if current == .symbol("-") {
+                return try readNegativeInteger()
+            }
+            return try readExpression()
+        }
+
+        private mutating func readNegativeInteger() throws -> Expression {
+            guard consume() == .symbol("-"),
+                  case let .integer(magnitude) = consume(),
+                  let signed = IntegerLiteral(negativeMagnitude: magnitude) else {
                 throw ParserError.expectedInteger
             }
-            return .integer(literal)
+            return .integer(signed)
         }
     }
 }

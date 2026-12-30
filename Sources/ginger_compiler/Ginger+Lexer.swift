@@ -102,14 +102,12 @@ extension Ginger {
                 // 記号
                 let symbol = Unicode.Scalar(byte)
                 switch symbol {
-                case "-":
-                    guard position + 1 < bytes.count, bytes[position + 1] == Swift.UInt8(ascii: ">") else {
-                        throw LexerError.invalidCharacter(offset: position)
-                    }
+                case "-" where position + 1 < bytes.count &&
+                    bytes[position + 1] == Swift.UInt8(ascii: ">"):
                     tokens.append(.symbol("->"))
                     position += 2
                     continue
-                case ":", "=", "+", "(", ")", ",", "{", "}":
+                case "-", ":", "=", "+", "(", ")", ",", "{", "}":
                     tokens.append(.symbol(Swift.String(symbol)))
                 default:
                     throw LexerError.invalidCharacter(offset: position)

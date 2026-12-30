@@ -60,15 +60,73 @@ struct GingerIntegerLiteralTests {
     }
 
     @Test(arguments: [
+        "-9007199254740992", "-9223372036854775808", "-" + String(repeating: "9", count: 1000),
         "9007199254740992", "9223372036854775807", "9223372036854775808",
         String(repeating: "9", count: 1000), String(repeating: "9", count: 4096),
     ])
     func reportsOriginalSpellingAtTypeCheck(_ spelling: String) throws {
-        let tokens = try Ginger.Lexer.tokenize("var x: Int = " + spelling)
+        let source = spelling.hasPrefix("-") ? "(" + spelling + ")" : spelling
+        let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
         let statement = try Ginger.Parser.parseStatement(tokens)
         #expect(throws: TypeCheckError.integerLiteralOutOfRange(spelling)) {
             try TypeChecker.check(statement)
         }
+    }
+
+    @Test
+    func separatesMinusFromIntegerAndArrow() throws {
+        let one = try integerLiteral("1")
+        let tokens = try Ginger.Lexer.tokenize("1-1 --> Int-")
+        #expect(tokens == [
+            .integer(one), .symbol("-"), .integer(one), .symbol("-"),
+            .symbol("->"), .identifier("Int"), .symbol("-"),
+        ])
+    }
+
+    @Test(arguments: [("(-0)", 0), ("(-1)", -1), ("( - 1 )", -1), ("(-9007199254740991)", -9_007_199_254_740_991)] as [(String, Int64)])
+    func checksNegativeLiteral(_ source: String, _ expected: Int64) throws {
+        let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
+        let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens))
+        let value = try #require(Ginger.Int(expected))
+        #expect(checked == .variableDeclaration(name: "x", value: .integer(value)))
+    }
+
+    @Test(arguments: [
+        "-", "--1", "-\n1", "-add(1, 2)", "1-2", "-1", "- 1", "1 + -2",
+        "add(2 + -1,3)", "add(-1 + 2,3)", "add(1,-2 + 3)", "add(--1,2)", "add(-,2)",
+        "(-1", "(-)", "(--1)", "(-\n1)", "(-1 + 2)", "(-add(1, 2))", "(1)", "add((-1, 2)",
+    ])
+    func rejectsUnsupportedMinus(_ source: String) throws {
+        let tokens = try Ginger.Lexer.tokenize(source)
+        #expect(throws: Ginger.ParserError.self) {
+            try Ginger.Parser.parseExpression(tokens)
+        }
+    }
+
+    @Test(arguments: [
+        ("add(-1,2)", "add((-1),2)"),
+        ("add(-1,-2)", "add((-1),(-2))"),
+        ("add(add(-1,2),-3)", "add(add((-1),2),(-3))"),
+        ("add(2 + (-1),-3)", "add(2 + (-1),(-3))"),
+        ("add((-1) + 2,-3)", "add((-1) + 2,(-3))"),
+    ])
+    func parsesStandaloneNegativeArguments(_ source: String, _ explicit: String) throws {
+        let actual = try Ginger.Parser.parseExpression(Ginger.Lexer.tokenize(source))
+        let expected = try Ginger.Parser.parseExpression(Ginger.Lexer.tokenize(explicit))
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [
+        "(-9007199254740991) + (-1)", "add((-9007199254740991), (-1))",
+        "add(-9007199254740991, -1)",
+    ])
+    func emitsCheckedNegativeAddition(_ source: String) throws {
+        let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
+        let statement = try Ginger.Parser.parseStatement(tokens)
+        let checked = try TypeChecker.check(statement, registry: registryWithAdd())
+        let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
+        #expect(ir.contains("%sum0 = add i64 -9007199254740991, -1"))
+        #expect(ir.contains("br i1 %invalid0, label %overflow, label %next0"))
     }
 
     @Test
