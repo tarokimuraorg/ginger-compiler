@@ -92,7 +92,8 @@ struct GingerIntegerLiteralTests {
     }
 
     @Test(arguments: [
-        "-", "--1", "-\n1", "-add(1, 2)", "1-2", "-1", "- 1", "1 + -2", "add(-1, 2)",
+        "-", "--1", "-\n1", "-add(1, 2)", "1-2", "-1", "- 1", "1 + -2",
+        "add(2 + -1,3)", "add(-1 + 2,3)", "add(1,-2 + 3)", "add(--1,2)", "add(-,2)",
         "(-1", "(-)", "(--1)", "(-\n1)", "(-1 + 2)", "(-add(1, 2))", "(1)", "add((-1, 2)",
     ])
     func rejectsUnsupportedMinus(_ source: String) throws {
@@ -102,7 +103,23 @@ struct GingerIntegerLiteralTests {
         }
     }
 
-    @Test(arguments: ["(-9007199254740991) + (-1)", "add((-9007199254740991), (-1))"])
+    @Test(arguments: [
+        ("add(-1,2)", "add((-1),2)"),
+        ("add(-1,-2)", "add((-1),(-2))"),
+        ("add(add(-1,2),-3)", "add(add((-1),2),(-3))"),
+        ("add(2 + (-1),-3)", "add(2 + (-1),(-3))"),
+        ("add((-1) + 2,-3)", "add((-1) + 2,(-3))"),
+    ])
+    func parsesStandaloneNegativeArguments(_ source: String, _ explicit: String) throws {
+        let actual = try Ginger.Parser.parseExpression(Ginger.Lexer.tokenize(source))
+        let expected = try Ginger.Parser.parseExpression(Ginger.Lexer.tokenize(explicit))
+        #expect(actual == expected)
+    }
+
+    @Test(arguments: [
+        "(-9007199254740991) + (-1)", "add((-9007199254740991), (-1))",
+        "add(-9007199254740991, -1)",
+    ])
     func emitsCheckedNegativeAddition(_ source: String) throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
         let statement = try Ginger.Parser.parseStatement(tokens)

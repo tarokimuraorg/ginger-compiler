@@ -176,7 +176,12 @@ extension Ginger {
                 position += 1
                 return .integer(literal)
             case .symbol("("):
-                return try readNegativeInteger()
+                position += 1
+                let literal = try readNegativeInteger()
+                guard consume() == .symbol(")") else {
+                    throw ParserError.unexpectedToken
+                }
+                return literal
             case .identifier:
                 return try readFunctionCall()
             default:
@@ -192,10 +197,10 @@ extension Ginger {
 
             var arguments: [Expression] = []
             if current != .symbol(")") {
-                arguments.append(try readExpression())
+                arguments.append(try readArgument())
                 while current == .symbol(",") {
                     _ = consume()
-                    arguments.append(try readExpression())
+                    arguments.append(try readArgument())
                 }
             }
 
@@ -205,14 +210,19 @@ extension Ginger {
             return .functionCall(name: name, arguments: arguments)
         }
 
+        private mutating func readArgument() throws -> Expression {
+            // 括弧なしの負数は引数全体に限る。区切りは呼び出し側で検査する。
+            if current == .symbol("-") {
+                return try readNegativeInteger()
+            }
+            return try readExpression()
+        }
+
         private mutating func readNegativeInteger() throws -> Expression {
-            guard consume() == .symbol("("), consume() == .symbol("-"),
+            guard consume() == .symbol("-"),
                   case let .integer(magnitude) = consume(),
                   let signed = IntegerLiteral(negativeMagnitude: magnitude) else {
                 throw ParserError.expectedInteger
-            }
-            guard consume() == .symbol(")") else {
-                throw ParserError.unexpectedToken
             }
             return .integer(signed)
         }
