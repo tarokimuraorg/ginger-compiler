@@ -30,6 +30,11 @@ extension Ginger {
             self.spelling = spelling
         }
 
+        init?(negativeMagnitude magnitude: IntegerLiteral) {
+            guard !magnitude.spelling.hasPrefix("-") else { return nil }
+            self.spelling = "-" + magnitude.spelling
+        }
+
         func toInt() -> Ginger.Int? {
             guard let value = Swift.Int64(spelling) else {
                 return nil

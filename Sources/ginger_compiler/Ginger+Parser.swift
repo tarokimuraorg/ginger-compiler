@@ -172,7 +172,7 @@ extension Ginger {
 
         private mutating func readPrimary() throws -> Expression {
             switch current {
-            case .integer:
+            case .integer, .symbol("-"):
                 return try readInteger()
             case .identifier:
                 return try readFunctionCall()
@@ -203,10 +203,16 @@ extension Ginger {
         }
 
         private mutating func readInteger() throws -> Expression {
+            let negative = current == .symbol("-")
+            if negative { position += 1 }
             guard case let .integer(literal) = consume() else {
                 throw ParserError.expectedInteger
             }
-            return .integer(literal)
+            guard negative else { return .integer(literal) }
+            guard let signed = IntegerLiteral(negativeMagnitude: literal) else {
+                throw ParserError.expectedInteger
+            }
+            return .integer(signed)
         }
     }
 }
