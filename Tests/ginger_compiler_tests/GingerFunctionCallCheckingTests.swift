@@ -10,7 +10,7 @@ struct GingerFunctionCallCheckingTests {
         for (name, count) in [("zero", 0), ("identity", 1), ("add", 2)] {
             let signature = try TypeChecker.checkBuiltinSignature(.init(
                 name: name, parameterTypes: Array(repeating: "Int", count: count),
-                returnType: "Int", failures: name == "add" ? ["IntegerOverflow"] : []
+                returnType: "Int", failures: name == "add" ? ["IntegerOverflow"] : ["Never"]
             ))
             try registry.register(signature)
         }
@@ -126,7 +126,7 @@ struct GingerFunctionCallCheckingTests {
     @Test(arguments: [
         ("other", 2, ["IntegerOverflow"]),
         ("add", 1, ["IntegerOverflow"]),
-        ("add", 2, []),
+        ("add", 2, ["Never"]),
     ])
     func rejectsUnsupportedContracts(_ name: String, _ count: Int, _ failures: [String]) throws {
         var registry = Ginger.FunctionRegistry()

@@ -56,10 +56,17 @@ struct GingerProgramTests {
         }
     }
 
+    @Test(arguments: ["Never, IntegerOverflow", "IntegerOverflow, Never", "Never, Never"])
+    func rejectsNonStandaloneNever(_ names: String) {
+        #expect(throws: TypeCheckError.neverMustBeAlone) {
+            try check("builtin sig f() -> Int { failures { " + names + " } }")
+        }
+    }
+
     @Test
     func propagatesContractAndInitializerErrors() {
         #expect(throws: TypeCheckError.unsupportedType("Bad")) {
-            try check("builtin sig f(Bad) -> Int { failures {} }")
+            try check("builtin sig f(Bad) -> Int { failures { Never } }")
         }
         #expect(throws: TypeCheckError.unsupportedFailure("Bad")) {
             try check("builtin sig f() -> Int { failures { Bad } }")
@@ -74,7 +81,7 @@ struct GingerProgramTests {
 
     @Test(arguments: ["1 + 2", "add(1, 2)"])
     func rejectsUnimplementedContractAtEmission(_ expression: String) throws {
-        let checked = try check("builtin sig add(Int, Int) -> Int { failures {} }\nvar x: Int = " + expression)
+        let checked = try check("builtin sig add(Int, Int) -> Int { failures { Never } }\nvar x: Int = " + expression)
         #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall("add")) {
             try Ginger.IR.Generator.generate(checked)
         }
