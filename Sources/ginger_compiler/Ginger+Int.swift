@@ -5,6 +5,11 @@ extension Ginger {
 
         let rawValue: Swift.Int64
 
+        // The symmetric Int range excludes Swift.Int64.min and is closed under negation.
+        init(negating value: Self) {
+            self.rawValue = -value.rawValue
+        }
+
         init?(_ value: Swift.Int64) {
             guard (Self.minValue...Self.maxValue).contains(value) else {
                 return nil

@@ -29,6 +29,10 @@ extension Ginger.IR {
                     let right = try read(rhs)
                     registers[destination] = checkedAdd(left, right)
 
+                case let .negInt(destination, source):
+                    try checkDestination(destination)
+                    registers[destination] = try read(source).map(Ginger.Int.init(negating:))
+
                 case let .storeResult(name, source):
                     bindings[name] = try read(source)
                 }

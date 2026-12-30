@@ -49,6 +49,13 @@ private struct GingerIREmitter {
             let right = try read(rhs)
             values[destination] = emitCheckedAdd(left, right)
 
+        case let .negInt(destination, source):
+            try checkDestination(destination)
+            let operand = try read(source)
+            let result = "%neg\(destination.id)"
+            lines.append("    \(result) = sub i64 0, \(operand)")
+            values[destination] = result
+
         case let .storeResult(_, source):
             // Native code has no named bindings yet.
             _ = try read(source)

@@ -40,16 +40,28 @@ extension Ginger.IR {
             name: "add", parameterTypes: [.int, .int], returnType: .int, failures: [.integerOverflow]
         )
 
+        private static let negSignature = Ginger.CheckedBuiltinSignature(
+            name: "neg", parameterTypes: [.int], returnType: .int, failures: []
+        )
+
         private mutating func emitBuiltin(
             _ signature: Ginger.CheckedBuiltinSignature, arguments: [Ginger.CheckedExpression]
         ) throws -> Register {
-            guard signature == Self.checkedAddSignature else {
+            guard signature == Self.checkedAddSignature || signature == Self.negSignature else {
                 throw GenerationError.unsupportedFunctionCall(signature.name)
             }
-            guard arguments.count == 2 else {
+            let expected = signature.parameterTypes.count
+            guard arguments.count == expected else {
                 throw GenerationError.argumentCountMismatch(
-                    name: signature.name, expected: 2, actual: arguments.count
+                    name: signature.name, expected: expected, actual: arguments.count
                 )
+            }
+
+            if signature == Self.negSignature {
+                let source = try emit(arguments[0])
+                let destination = allocateRegister()
+                instructions.append(.negInt(destination: destination, source: source))
+                return destination
             }
 
             let lhs = try emit(arguments[0])
