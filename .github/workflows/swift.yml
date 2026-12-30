@@ -15,7 +15,7 @@ permissions:
 jobs:
   build-and-test:
     name: Build and Test
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
@@ -30,8 +30,7 @@ jobs:
       - name: Show environment
         run: |
           swift --version
-          xcodebuild -version
-          xcrun clang --version
+          clang --version
 
       - name: Build
         run: swift build
