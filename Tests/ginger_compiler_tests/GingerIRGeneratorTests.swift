@@ -131,7 +131,7 @@ struct GingerIRGeneratorTests {
         #expect(throws: TypeCheckError.undefinedFunction("add")) {
             try generate(source)
         }
-        let noFailure = "builtin sig add(Int, Int) -> Int { failures {} }\n"
+        let noFailure = "builtin sig add(Int, Int) -> Int { failures { Never } }\n"
         let checked = try check(noFailure + source)
         #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall("add")) {
             try Ginger.IR.Generator.generate(checked)
