@@ -265,7 +265,7 @@ func generatesLLVMIRForIntegerLiteral() throws {
 
     let checked = try TypeChecker.check(statement)
 
-    let ir = try LLVMIRGenerator.generate(checked)
+    let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
 
     #expect(ir.contains("ret i32 0"))
     #expect(!ir.contains("br label %ok"))
@@ -279,7 +279,7 @@ func generatesLLVMIRForAddition() throws {
 
     let checked = try TypeChecker.check(statement, registry: registryWithAdd())
 
-    let ir = try LLVMIRGenerator.generate(checked)
+    let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
 
     #expect(ir.contains("%sum0 = add i64 1, 2"))
     #expect(ir.contains("icmp sgt i64 %sum0, 9007199254740991"))
@@ -304,7 +304,7 @@ func writesLLVMIRToFile() throws {
         try? FileManager.default.removeItem(at: url)
     }
 
-    try LLVMIRGenerator.write(checked, to: url)
+    try LLVMIRGenerator.write(generateGingerIR(checked), to: url)
 
     let contents = try String(contentsOf: url, encoding: .utf8)
 
@@ -319,7 +319,7 @@ func generatesLLVMIRForChainedAddition() throws {
 
     let checked = try TypeChecker.check(statement, registry: registryWithAdd())
 
-    let ir = try LLVMIRGenerator.generate(checked)
+    let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
 
     #expect(ir.contains("%sum0 = add i64 1, 2"))
     #expect(ir.contains("%sum1 = add i64 %sum0, 3"))
@@ -344,12 +344,17 @@ func executesGeneratedLLVMIR() throws {
     }
 }
 
+func generateGingerIR(_ statement: Ginger.CheckedStatement) throws -> Ginger.IR.Program {
+    try Ginger.IR.Generator.generate(Ginger.CheckedProgram(statements: [statement]))
+}
+
 func expectLLVMExit(_ checked: Ginger.CheckedStatement, expected: Int32) throws {
     try expectLLVMExit(Ginger.CheckedProgram(statements: [checked]), expected: expected)
 }
 
 func expectLLVMExit(_ checked: Ginger.CheckedProgram, expected: Int32) throws {
-    try expectLLVMExit(expected: expected) { try LLVMIRGenerator.write(checked, to: $0) }
+    let program = try Ginger.IR.Generator.generate(checked)
+    try expectLLVMExit(expected: expected) { try LLVMIRGenerator.write(program, to: $0) }
 }
 
 func expectLLVMExit(expected: Int32, writeIR: (URL) throws -> Void) throws {

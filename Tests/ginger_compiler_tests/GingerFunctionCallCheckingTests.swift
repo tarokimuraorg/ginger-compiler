@@ -91,8 +91,8 @@ struct GingerFunctionCallCheckingTests {
     @Test(arguments: ["identity(1)", "1 + 2 + identity(1)", "add(1, identity(2))"])
     func rejectsCallsDuringIRGeneration(_ source: String) throws {
         let checked = try check(source)
-        #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall("identity")) {
-            try LLVMIRGenerator.generate(checked)
+        #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall("identity")) {
+            try generateGingerIR(checked)
         }
     }
 
@@ -106,7 +106,7 @@ struct GingerFunctionCallCheckingTests {
         ("add(9007199254740991, 1)", ["9007199254740991, 1"]),
     ])
     func emitsCheckedAdds(_ source: String, _ operands: [String]) throws {
-        let ir = try LLVMIRGenerator.generate(check(source))
+        let ir = try LLVMIRGenerator.generate(generateGingerIR(check(source)))
         let lines = ir.split(separator: "\n")
         #expect(lines.filter { $0.contains("add i64") }.count == operands.count)
         for (i, pair) in operands.enumerated() {
@@ -137,8 +137,8 @@ struct GingerFunctionCallCheckingTests {
         let args = count == 1 ? "1" : "1, 2"
         let tokens = try Ginger.Lexer.tokenize("var x: Int = \(name)(\(args))")
         let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
-        #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall(name)) {
-            try LLVMIRGenerator.generate(checked)
+        #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall(name)) {
+            try generateGingerIR(checked)
         }
     }
 
@@ -149,10 +149,10 @@ struct GingerFunctionCallCheckingTests {
         let call = Ginger.CheckedExpression.functionCall(
             signature: add, arguments: Array(repeating: unsupported, count: count)
         )
-        #expect(throws: LLVMIRGenerationError.argumentCountMismatch(
+        #expect(throws: Ginger.IR.GenerationError.argumentCountMismatch(
             name: "add", expected: 2, actual: count
         )) {
-            try LLVMIRGenerator.generate(.variableDeclaration(name: "x", value: call))
+            try generateGingerIR(.variableDeclaration(name: "x", value: call))
         }
     }
 

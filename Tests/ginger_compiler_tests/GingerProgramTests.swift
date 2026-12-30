@@ -75,8 +75,8 @@ struct GingerProgramTests {
     @Test(arguments: ["1 + 2", "add(1, 2)"])
     func rejectsUnimplementedContractAtEmission(_ expression: String) throws {
         let checked = try check("builtin sig add(Int, Int) -> Int { failures {} }\nvar x: Int = " + expression)
-        #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall("add")) {
-            try LLVMIRGenerator.generate(checked)
+        #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall("add")) {
+            try Ginger.IR.Generator.generate(checked)
         }
     }
 
@@ -109,8 +109,10 @@ struct GingerProgramTests {
 
     @Test
     func emitsIdenticalIRForBothForms() throws {
-        let infixIR = try LLVMIRGenerator.generate(check(signature + "\nvar x: Int = 1 + 2"))
-        let callIR = try LLVMIRGenerator.generate(check(signature + "\n" + first))
+        let infixProgram = try Ginger.IR.Generator.generate(check(signature + "\nvar x: Int = 1 + 2"))
+        let callProgram = try Ginger.IR.Generator.generate(check(signature + "\n" + first))
+        let infixIR = try LLVMIRGenerator.generate(infixProgram)
+        let callIR = try LLVMIRGenerator.generate(callProgram)
         #expect(infixIR == callIR)
     }
 
@@ -121,8 +123,8 @@ struct GingerProgramTests {
         )
         let one = Ginger.CheckedExpression.integer(try #require(Ginger.Int(1)))
         let value = Ginger.CheckedExpression.addition(signature: invalid, left: one, right: one)
-        #expect(throws: LLVMIRGenerationError.unsupportedFunctionCall("other")) {
-            try LLVMIRGenerator.generate(.variableDeclaration(name: "x", value: value))
+        #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall("other")) {
+            try generateGingerIR(.variableDeclaration(name: "x", value: value))
         }
     }
 
@@ -130,9 +132,10 @@ struct GingerProgramTests {
     func sharesControlFlowAcrossStatements() throws {
         let declarations = try check(signature)
         #expect(declarations.statements.isEmpty)
-        let ir = try LLVMIRGenerator.generate(check(
+        let program = try Ginger.IR.Generator.generate(check(
             signature + "\nvar x: Int = add(9007199254740991, 1)\n" + second + "\nvar z: Int = 5 + 6"
         ))
+        let ir = try LLVMIRGenerator.generate(program)
         let lines = ir.split(separator: "\n")
         for label in ["define i32 @main() {", "overflow:", "next0:", "next1:", "next2:"] {
             #expect(lines.filter { $0 == label }.count == 1)
