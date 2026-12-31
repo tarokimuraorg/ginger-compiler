@@ -16,7 +16,7 @@ struct GingerMulTests {
 
     private func generate(_ source: String) throws -> Ginger.IR.Program {
         let tokens = try Ginger.Lexer.tokenize(source)
-        let checked = try TypeChecker.check(Ginger.Parser.parseProgram(tokens))
+        let checked = try Ginger.TypeChecker.check(Ginger.Parser.parseProgram(tokens))
         return try Ginger.IR.Generator.generate(checked)
     }
 
@@ -225,7 +225,7 @@ struct GingerMulTests {
 
     @Test
     func rejectsUndefinedMul() {
-        #expect(throws: TypeCheckError.undefinedFunction("mul")) {
+        #expect(throws: Ginger.TypeCheckError.undefinedFunction("mul")) {
             try generate("var x: Int = mul(3, 4)")
         }
     }
@@ -239,7 +239,7 @@ struct GingerMulTests {
         _ expression: String,
         _ actual: Int
     ) {
-        #expect(throws: TypeCheckError.argumentCountMismatch(
+        #expect(throws: Ginger.TypeCheckError.argumentCountMismatch(
             name: "mul", expected: 2, actual: actual
         )) {
             try generate(mul + "var x: Int = " + expression)

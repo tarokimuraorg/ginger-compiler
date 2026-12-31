@@ -90,8 +90,8 @@ struct GingerFunctionCallTests {
     func typeCheckerRejectsCallWithoutCheckingArguments(_ source: String, _ name: String) throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
         let statement = try Ginger.Parser.parseStatement(tokens)
-        #expect(throws: TypeCheckError.undefinedFunction(name)) {
-            try TypeChecker.check(statement)
+        #expect(throws: Ginger.TypeCheckError.undefinedFunction(name)) {
+            try Ginger.TypeChecker.check(statement)
         }
     }
 
@@ -100,8 +100,8 @@ struct GingerFunctionCallTests {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + unknownFunction()")
         let statement = try Ginger.Parser.parseStatement(tokens)
         let registry = try registryWithAdd()
-        #expect(throws: TypeCheckError.undefinedFunction("unknownFunction")) {
-            try TypeChecker.check(statement, registry: registry)
+        #expect(throws: Ginger.TypeCheckError.undefinedFunction("unknownFunction")) {
+            try Ginger.TypeChecker.check(statement, registry: registry)
         }
     }
 }

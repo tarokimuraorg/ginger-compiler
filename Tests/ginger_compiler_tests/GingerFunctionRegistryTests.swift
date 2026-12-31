@@ -65,7 +65,7 @@ struct GingerFunctionRegistryTests {
         guard case let .builtinSignature(signature) = statement else {
             throw Ginger.ParserError.unexpectedToken
         }
-        return try TypeChecker.checkBuiltinSignature(signature)
+        return try Ginger.TypeChecker.checkBuiltinSignature(signature)
     }
 
     @Test
@@ -84,7 +84,7 @@ struct GingerFunctionRegistryTests {
     @Test
     func invalidContractIsNotRegistered() {
         var registry = Ginger.FunctionRegistry()
-        #expect(throws: TypeCheckError.unsupportedFailure("Unknown")) {
+        #expect(throws: Ginger.TypeCheckError.unsupportedFailure("Unknown")) {
             let checked = try checkSource("builtin sig add(Int) -> Int { failures { Unknown } }")
             try registry.register(checked)
         }

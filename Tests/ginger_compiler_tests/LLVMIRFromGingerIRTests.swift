@@ -10,7 +10,7 @@ struct LLVMIRFromGingerIRTests {
 
     private func check(_ source: String) throws -> Ginger.CheckedProgram {
         let tokens = try Ginger.Lexer.tokenize(source)
-        return try TypeChecker.check(Ginger.Parser.parseProgram(tokens))
+        return try Ginger.TypeChecker.check(Ginger.Parser.parseProgram(tokens))
     }
 
     @Test(arguments: [

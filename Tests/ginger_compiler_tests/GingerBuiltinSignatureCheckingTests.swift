@@ -4,7 +4,7 @@ import Testing
 struct GingerBuiltinSignatureCheckingTests {
     @Test
     func convertsContract() throws {
-        let checked = try TypeChecker.checkBuiltinSignature(.init(
+        let checked = try Ginger.TypeChecker.checkBuiltinSignature(.init(
             name: "calculate", parameterTypes: ["Int", "Int", "Int"],
             returnType: "Int", failures: ["IntegerOverflow"]
         ))
@@ -16,7 +16,7 @@ struct GingerBuiltinSignatureCheckingTests {
 
     @Test
     func normalizesNeverToNoFailures() throws {
-        let checked = try TypeChecker.checkBuiltinSignature(.init(
+        let checked = try Ginger.TypeChecker.checkBuiltinSignature(.init(
             name: "getValue", parameterTypes: [], returnType: "Int", failures: ["Never"]
         ))
         #expect(checked == .init(name: "getValue", parameterTypes: [], returnType: .int, failures: []))
@@ -24,8 +24,8 @@ struct GingerBuiltinSignatureCheckingTests {
 
     @Test
     func rejectsEmptyFailureListInUncheckedSignature() {
-        #expect(throws: TypeCheckError.emptyFailureList) {
-            try TypeChecker.checkBuiltinSignature(.init(
+        #expect(throws: Ginger.TypeCheckError.emptyFailureList) {
+            try Ginger.TypeChecker.checkBuiltinSignature(.init(
                 name: "f", parameterTypes: [], returnType: "Int", failures: []
             ))
         }
@@ -33,7 +33,7 @@ struct GingerBuiltinSignatureCheckingTests {
 
     @Test(arguments: [1, 2])
     func acceptsAddWithoutRequiredArityOrFailures(_ count: Int) throws {
-        let checked = try TypeChecker.checkBuiltinSignature(.init(
+        let checked = try Ginger.TypeChecker.checkBuiltinSignature(.init(
             name: "add", parameterTypes: Array(repeating: "Int", count: count),
             returnType: "Int", failures: ["Never"]
         ))
@@ -43,8 +43,8 @@ struct GingerBuiltinSignatureCheckingTests {
 
     @Test
     func checksParametersInOrderBeforeReturnType() {
-        #expect(throws: TypeCheckError.unsupportedType("First")) {
-            try TypeChecker.checkBuiltinSignature(.init(
+        #expect(throws: Ginger.TypeCheckError.unsupportedType("First")) {
+            try Ginger.TypeChecker.checkBuiltinSignature(.init(
                 name: "f", parameterTypes: ["Int", "First", "Second"],
                 returnType: "Output", failures: ["Unknown"]
             ))
@@ -53,8 +53,8 @@ struct GingerBuiltinSignatureCheckingTests {
 
     @Test
     func checksReturnTypeBeforeFailures() {
-        #expect(throws: TypeCheckError.unsupportedType("Output")) {
-            try TypeChecker.checkBuiltinSignature(.init(
+        #expect(throws: Ginger.TypeCheckError.unsupportedType("Output")) {
+            try Ginger.TypeChecker.checkBuiltinSignature(.init(
                 name: "f", parameterTypes: ["Int"], returnType: "Output", failures: ["Unknown"]
             ))
         }
@@ -62,8 +62,8 @@ struct GingerBuiltinSignatureCheckingTests {
 
     @Test
     func checksAllFailureNamesBeforeDuplicates() {
-        #expect(throws: TypeCheckError.unsupportedFailure("Unknown")) {
-            try TypeChecker.checkBuiltinSignature(.init(
+        #expect(throws: Ginger.TypeCheckError.unsupportedFailure("Unknown")) {
+            try Ginger.TypeChecker.checkBuiltinSignature(.init(
                 name: "f", parameterTypes: [], returnType: "Int",
                 failures: ["IntegerOverflow", "IntegerOverflow", "Unknown"]
             ))
@@ -72,8 +72,8 @@ struct GingerBuiltinSignatureCheckingTests {
 
     @Test
     func rejectsDuplicateFailure() {
-        #expect(throws: TypeCheckError.duplicateFailure("IntegerOverflow")) {
-            try TypeChecker.checkBuiltinSignature(.init(
+        #expect(throws: Ginger.TypeCheckError.duplicateFailure("IntegerOverflow")) {
+            try Ginger.TypeChecker.checkBuiltinSignature(.init(
                 name: "f", parameterTypes: [], returnType: "Int",
                 failures: ["IntegerOverflow", "IntegerOverflow"]
             ))

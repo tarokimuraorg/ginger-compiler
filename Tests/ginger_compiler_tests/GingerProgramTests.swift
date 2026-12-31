@@ -15,7 +15,7 @@ struct GingerProgramTests {
     }
 
     private func check(_ source: String) throws -> Ginger.CheckedProgram {
-        try TypeChecker.check(parse(source))
+        try Ginger.TypeChecker.check(parse(source))
     }
 
     @Test
@@ -49,7 +49,7 @@ struct GingerProgramTests {
             #expect(contract.failures == [.integerOverflow])
         }
         for source in [first, first + "\n" + signature] {
-            #expect(throws: TypeCheckError.undefinedFunction("add")) { try check(source) }
+            #expect(throws: Ginger.TypeCheckError.undefinedFunction("add")) { try check(source) }
         }
         #expect(throws: Ginger.FunctionRegistryError.duplicateFunction("add")) {
             try check(signature + "\n" + first + "\n" + signature)
@@ -58,23 +58,23 @@ struct GingerProgramTests {
 
     @Test(arguments: ["Never, IntegerOverflow", "IntegerOverflow, Never", "Never, Never"])
     func rejectsNonStandaloneNever(_ names: String) {
-        #expect(throws: TypeCheckError.neverMustBeAlone) {
+        #expect(throws: Ginger.TypeCheckError.neverMustBeAlone) {
             try check("builtin sig f() -> Int { failures { " + names + " } }")
         }
     }
 
     @Test
     func propagatesContractAndInitializerErrors() {
-        #expect(throws: TypeCheckError.unsupportedType("Bad")) {
+        #expect(throws: Ginger.TypeCheckError.unsupportedType("Bad")) {
             try check("builtin sig f(Bad) -> Int { failures { Never } }")
         }
-        #expect(throws: TypeCheckError.unsupportedFailure("Bad")) {
+        #expect(throws: Ginger.TypeCheckError.unsupportedFailure("Bad")) {
             try check("builtin sig f() -> Int { failures { Bad } }")
         }
-        #expect(throws: TypeCheckError.argumentCountMismatch(name: "add", expected: 2, actual: 1)) {
+        #expect(throws: Ginger.TypeCheckError.argumentCountMismatch(name: "add", expected: 2, actual: 1)) {
             try check(signature + "\nvar x: Int = add(1)")
         }
-        #expect(throws: TypeCheckError.integerLiteralOutOfRange("9007199254740992")) {
+        #expect(throws: Ginger.TypeCheckError.integerLiteralOutOfRange("9007199254740992")) {
             try check(signature + "\nvar x: Int = add(9007199254740992, 1)")
         }
     }
@@ -106,10 +106,10 @@ struct GingerProgramTests {
     func requiresPriorBinaryAddContract() throws {
         let source = "var x: Int = 1 + 2"
         for input in [source, source + "\n" + signature, "var x: Int = 9007199254740992 + 1"] {
-            #expect(throws: TypeCheckError.undefinedFunction("add")) { try check(input) }
+            #expect(throws: Ginger.TypeCheckError.undefinedFunction("add")) { try check(input) }
         }
         let unary = "builtin sig add(Int) -> Int { failures { IntegerOverflow } }"
-        #expect(throws: TypeCheckError.argumentCountMismatch(name: "add", expected: 1, actual: 2)) {
+        #expect(throws: Ginger.TypeCheckError.argumentCountMismatch(name: "add", expected: 1, actual: 2)) {
             try check(unary + "\n" + source)
         }
     }
