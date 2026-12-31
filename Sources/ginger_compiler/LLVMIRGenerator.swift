@@ -48,6 +48,12 @@ private struct GingerIREmitter {
             let left = try read(lhs)
             let right = try read(rhs)
             values[destination] = emitCheckedAdd(left, right)
+            
+        case let .checkedSubInt(destination, lhs, rhs):
+            try checkDestination(destination)
+            let left = try read(lhs)
+            let right = try read(rhs)
+            values[destination] = emitCheckedSub(left, right)
 
         case let .negInt(destination, source):
             try checkDestination(destination)
@@ -82,6 +88,22 @@ private struct GingerIREmitter {
         let result = "%sum\(index)"
 
         lines.append("    \(result) = add i64 \(lhs), \(rhs)")
+        lines.append("    %too_high\(index) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
+        lines.append("    %too_low\(index) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
+        lines.append("    %invalid\(index) = or i1 %too_high\(index), %too_low\(index)")
+        lines.append("    br i1 %invalid\(index), label %overflow, label %next\(index)")
+        lines.append("next\(index):")
+
+        return result
+    }
+    
+    private mutating func emitCheckedSub(_ lhs: String, _ rhs: String) -> String {
+        let index = nextIndex
+        nextIndex += 1
+
+        let result = "%diff\(index)"
+
+        lines.append("    \(result) = sub i64 \(lhs), \(rhs)")
         lines.append("    %too_high\(index) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
         lines.append("    %too_low\(index) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
         lines.append("    %invalid\(index) = or i1 %too_high\(index), %too_low\(index)")
