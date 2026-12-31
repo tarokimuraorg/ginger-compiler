@@ -15,7 +15,7 @@ struct GingerSubTests {
 
     private func generate(_ source: String) throws -> Ginger.IR.Program {
         let tokens = try Ginger.Lexer.tokenize(source)
-        let checked = try TypeChecker.check(Ginger.Parser.parseProgram(tokens))
+        let checked = try Ginger.TypeChecker.check(Ginger.Parser.parseProgram(tokens))
         return try Ginger.IR.Generator.generate(checked)
     }
 
@@ -168,7 +168,7 @@ struct GingerSubTests {
 
     @Test
     func rejectsUndefinedSub() {
-        #expect(throws: TypeCheckError.undefinedFunction("sub")) {
+        #expect(throws: Ginger.TypeCheckError.undefinedFunction("sub")) {
             try generate("var x: Int = sub(3, 2)")
         }
     }
@@ -182,7 +182,7 @@ struct GingerSubTests {
         _ expression: String,
         _ actual: Int
     ) {
-        #expect(throws: TypeCheckError.argumentCountMismatch(
+        #expect(throws: Ginger.TypeCheckError.argumentCountMismatch(
             name: "sub", expected: 2, actual: actual
         )) {
             try generate(sub + "var x: Int = " + expression)

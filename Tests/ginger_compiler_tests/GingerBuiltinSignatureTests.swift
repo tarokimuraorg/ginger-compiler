@@ -124,8 +124,8 @@ struct GingerBuiltinSignatureTests {
     ])
     func rejectsSignatureBeforeSemanticChecks(_ source: String, _ name: String) throws {
         let statement = try parse(source)
-        #expect(throws: TypeCheckError.unsupportedBuiltinSignature(name)) {
-            try TypeChecker.check(statement)
+        #expect(throws: Ginger.TypeCheckError.unsupportedBuiltinSignature(name)) {
+            try Ginger.TypeChecker.check(statement)
         }
     }
 }

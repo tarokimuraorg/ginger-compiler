@@ -30,7 +30,7 @@ struct GingerCompiler {
         let tokens = try Ginger.Lexer.tokenize(source)
         let program = try Ginger.Parser.parseProgram(tokens)
 
-        let checkedProgram = try TypeChecker.check(program)
+        let checkedProgram = try Ginger.TypeChecker.check(program)
         let irProgram = try Ginger.IR.Generator.generate(checkedProgram)
 
         try LLVMIRGenerator.write(irProgram, to: outputURL)

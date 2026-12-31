@@ -6,7 +6,7 @@ struct GingerIRGeneratorTests {
 
     private func check(_ source: String) throws -> Ginger.CheckedProgram {
         let tokens = try Ginger.Lexer.tokenize(source)
-        return try TypeChecker.check(Ginger.Parser.parseProgram(tokens))
+        return try Ginger.TypeChecker.check(Ginger.Parser.parseProgram(tokens))
     }
 
     private func generate(_ source: String) throws -> Ginger.IR.Program {
@@ -128,7 +128,7 @@ struct GingerIRGeneratorTests {
     @Test(arguments: ["1 + 2", "add(1, 2)"])
     func distinguishesMissingAndUnsupportedContracts(_ expression: String) throws {
         let source = "var x: Int = " + expression
-        #expect(throws: TypeCheckError.undefinedFunction("add")) {
+        #expect(throws: Ginger.TypeCheckError.undefinedFunction("add")) {
             try generate(source)
         }
         let noFailure = "builtin sig add(Int, Int) -> Int { failures { Never } }\n"

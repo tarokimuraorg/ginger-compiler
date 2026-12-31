@@ -48,7 +48,7 @@ struct GingerIntegerLiteralTests {
     @Test(arguments: [("0", 0), ("1", 1), ("9007199254740991", 9_007_199_254_740_991)] as [(String, Int64)])
     func checksIntegerAndPreservesName(_ spelling: String, _ expected: Int64) throws {
         let literal = try integerLiteral(spelling)
-        let checked = try TypeChecker.check(.variableDeclaration(
+        let checked = try Ginger.TypeChecker.check(.variableDeclaration(
             name: "total", typeName: "Int", value: .integer(literal)
         ))
         guard case let .variableDeclaration(name, .integer(value)) = checked else {
@@ -68,8 +68,8 @@ struct GingerIntegerLiteralTests {
         let source = spelling.hasPrefix("-") ? "(" + spelling + ")" : spelling
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
         let statement = try Ginger.Parser.parseStatement(tokens)
-        #expect(throws: TypeCheckError.integerLiteralOutOfRange(spelling)) {
-            try TypeChecker.check(statement)
+        #expect(throws: Ginger.TypeCheckError.integerLiteralOutOfRange(spelling)) {
+            try Ginger.TypeChecker.check(statement)
         }
     }
 
@@ -86,7 +86,7 @@ struct GingerIntegerLiteralTests {
     @Test(arguments: [("(-0)", 0), ("(-1)", -1), ("( - 1 )", -1), ("(-9007199254740991)", -9_007_199_254_740_991)] as [(String, Int64)])
     func checksNegativeLiteral(_ source: String, _ expected: Int64) throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
-        let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens))
+        let checked = try Ginger.TypeChecker.check(Ginger.Parser.parseStatement(tokens))
         let value = try #require(Ginger.Int(expected))
         #expect(checked == .variableDeclaration(name: "x", value: .integer(value)))
     }
@@ -123,7 +123,7 @@ struct GingerIntegerLiteralTests {
     func emitsCheckedNegativeAddition(_ source: String) throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
         let statement = try Ginger.Parser.parseStatement(tokens)
-        let checked = try TypeChecker.check(statement, registry: registryWithAdd())
+        let checked = try Ginger.TypeChecker.check(statement, registry: registryWithAdd())
         let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
         #expect(ir.contains("%sum0 = add i64 -9007199254740991, -1"))
         #expect(ir.contains("br i1 %invalid0, label %overflow, label %next0"))
@@ -134,7 +134,7 @@ struct GingerIntegerLiteralTests {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2 + 3")
         let registry = try registryWithAdd()
         let add = try #require(registry.lookup("add"))
-        let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
+        let checked = try Ginger.TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
         let one = try #require(Ginger.Int(1))
         let two = try #require(Ginger.Int(2))
         let three = try #require(Ginger.Int(3))
@@ -158,7 +158,7 @@ struct GingerIntegerLiteralTests {
         ))
         let registry = try registryWithAdd()
         let add = try #require(registry.lookup("add"))
-        let checked = try TypeChecker.check(statement, registry: registry)
+        let checked = try Ginger.TypeChecker.check(statement, registry: registry)
         let maximum = try #require(Ginger.Int(9_007_199_254_740_991))
         let one = try #require(Ginger.Int(1))
         #expect(checked == .variableDeclaration(
@@ -173,8 +173,8 @@ struct GingerIntegerLiteralTests {
     func checksDeclaredTypeBeforeLiteralRange() throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Banana = 9223372036854775808")
         let statement = try Ginger.Parser.parseStatement(tokens)
-        #expect(throws: TypeCheckError.unsupportedType("Banana")) {
-            try TypeChecker.check(statement)
+        #expect(throws: Ginger.TypeCheckError.unsupportedType("Banana")) {
+            try Ginger.TypeChecker.check(statement)
         }
     }
 }

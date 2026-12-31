@@ -240,7 +240,7 @@ func typeChecksIntDeclaration() throws {
 
     let registry = try registryWithAdd()
     let add = try #require(registry.lookup("add"))
-    let checked = try TypeChecker.check(statement, registry: registry)
+    let checked = try Ginger.TypeChecker.check(statement, registry: registry)
     let one = try #require(Ginger.Int(1))
     let two = try #require(Ginger.Int(2))
     #expect(checked == .variableDeclaration(
@@ -253,8 +253,8 @@ func rejectsUnsupportedType() throws {
     let tokens = try Ginger.Lexer.tokenize("var x:Banana=1+2")
     let statement = try Ginger.Parser.parseStatement(tokens)
 
-    #expect(throws: TypeCheckError.unsupportedType("Banana")) {
-        try TypeChecker.check(statement)
+    #expect(throws: Ginger.TypeCheckError.unsupportedType("Banana")) {
+        try Ginger.TypeChecker.check(statement)
     }
 }
 
@@ -263,7 +263,7 @@ func generatesLLVMIRForIntegerLiteral() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1")
     let statement = try Ginger.Parser.parseStatement(tokens)
 
-    let checked = try TypeChecker.check(statement)
+    let checked = try Ginger.TypeChecker.check(statement)
 
     let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
 
@@ -277,7 +277,7 @@ func generatesLLVMIRForAddition() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
     let statement = try Ginger.Parser.parseStatement(tokens)
 
-    let checked = try TypeChecker.check(statement, registry: registryWithAdd())
+    let checked = try Ginger.TypeChecker.check(statement, registry: registryWithAdd())
 
     let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
 
@@ -294,7 +294,7 @@ func writesLLVMIRToFile() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2")
     let statement = try Ginger.Parser.parseStatement(tokens)
 
-    let checked = try TypeChecker.check(statement, registry: registryWithAdd())
+    let checked = try Ginger.TypeChecker.check(statement, registry: registryWithAdd())
 
     let url = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString)
@@ -317,7 +317,7 @@ func generatesLLVMIRForChainedAddition() throws {
     let tokens = try Ginger.Lexer.tokenize("var x: Int = 1 + 2 + 3")
     let statement = try Ginger.Parser.parseStatement(tokens)
 
-    let checked = try TypeChecker.check(statement, registry: registryWithAdd())
+    let checked = try Ginger.TypeChecker.check(statement, registry: registryWithAdd())
 
     let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
 
@@ -340,7 +340,7 @@ func executesGeneratedLLVMIR() throws {
     for testCase in cases {
         let tokens = try Ginger.Lexer.tokenize(testCase.source)
         let statement = try Ginger.Parser.parseStatement(tokens)
-        try expectLLVMExit(TypeChecker.check(statement, registry: registryWithAdd()), expected: testCase.expected)
+        try expectLLVMExit(Ginger.TypeChecker.check(statement, registry: registryWithAdd()), expected: testCase.expected)
     }
 }
 
@@ -420,8 +420,8 @@ func rejectsOutOfRangeIntLiteral() throws {
 
     let statement = try Ginger.Parser.parseStatement(tokens)
 
-    #expect(throws: TypeCheckError.integerLiteralOutOfRange("9007199254740992")) {
-        try TypeChecker.check(statement)
+    #expect(throws: Ginger.TypeCheckError.integerLiteralOutOfRange("9007199254740992")) {
+        try Ginger.TypeChecker.check(statement)
     }
 }
 
@@ -433,7 +433,7 @@ func rejectsOutOfRangeLiteralInsideAddition() throws {
 
     let statement = try Ginger.Parser.parseStatement(tokens)
 
-    #expect(throws: TypeCheckError.integerLiteralOutOfRange("9007199254740992")) {
-        try TypeChecker.check(statement, registry: registryWithAdd())
+    #expect(throws: Ginger.TypeCheckError.integerLiteralOutOfRange("9007199254740992")) {
+        try Ginger.TypeChecker.check(statement, registry: registryWithAdd())
     }
 }

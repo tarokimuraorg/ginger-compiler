@@ -7,7 +7,7 @@ struct GingerNegTests {
 
     private func generate(_ source: String) throws -> Ginger.IR.Program {
         let tokens = try Ginger.Lexer.tokenize(source)
-        let checked = try TypeChecker.check(Ginger.Parser.parseProgram(tokens))
+        let checked = try Ginger.TypeChecker.check(Ginger.Parser.parseProgram(tokens))
         return try Ginger.IR.Generator.generate(checked)
     }
 
@@ -50,10 +50,10 @@ struct GingerNegTests {
     @Test
     func requiresDeclaredUnaryNeverSignature() throws {
         let source = "var x: Int = neg(1)"
-        #expect(throws: TypeCheckError.undefinedFunction("neg")) {
+        #expect(throws: Ginger.TypeCheckError.undefinedFunction("neg")) {
             try generate(source)
         }
-        #expect(throws: TypeCheckError.argumentCountMismatch(name: "neg", expected: 1, actual: 2)) {
+        #expect(throws: Ginger.TypeCheckError.argumentCountMismatch(name: "neg", expected: 1, actual: 2)) {
             try generate(neg + "var x: Int = neg(1, 2)")
         }
         #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall("neg")) {

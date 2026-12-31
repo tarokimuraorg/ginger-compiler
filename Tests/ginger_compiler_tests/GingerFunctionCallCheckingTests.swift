@@ -8,7 +8,7 @@ struct GingerFunctionCallCheckingTests {
     init() throws {
         var registry = Ginger.FunctionRegistry()
         for (name, count) in [("zero", 0), ("identity", 1), ("add", 2)] {
-            let signature = try TypeChecker.checkBuiltinSignature(.init(
+            let signature = try Ginger.TypeChecker.checkBuiltinSignature(.init(
                 name: name, parameterTypes: Array(repeating: "Int", count: count),
                 returnType: "Int", failures: name == "add" ? ["IntegerOverflow"] : ["Never"]
             ))
@@ -20,7 +20,7 @@ struct GingerFunctionCallCheckingTests {
 
     private func check(_ source: String) throws -> Ginger.CheckedStatement {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
-        return try TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
+        return try Ginger.TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
     }
 
     private func integer(_ value: Int64) throws -> Ginger.CheckedExpression {
@@ -75,7 +75,7 @@ struct GingerFunctionCallCheckingTests {
     }
 
     @Test(arguments: [
-        ("unknown(9007199254740992)", TypeCheckError.undefinedFunction("unknown")),
+        ("unknown(9007199254740992)", Ginger.TypeCheckError.undefinedFunction("unknown")),
         ("add(9007199254740992)", .argumentCountMismatch(name: "add", expected: 2, actual: 1)),
         ("add(1, 2, unknown())", .argumentCountMismatch(name: "add", expected: 2, actual: 3)),
         ("add(9007199254740992, 1)", .integerLiteralOutOfRange("9007199254740992")),
@@ -84,7 +84,7 @@ struct GingerFunctionCallCheckingTests {
         ("add(unknown(), 9007199254740992)", .undefinedFunction("unknown")),
         ("add(9007199254740992, unknown())", .integerLiteralOutOfRange("9007199254740992")),
     ])
-    func reportsFirstError(_ source: String, _ expected: TypeCheckError) throws {
+    func reportsFirstError(_ source: String, _ expected: Ginger.TypeCheckError) throws {
         #expect(throws: expected) { try check(source) }
     }
 
@@ -130,13 +130,13 @@ struct GingerFunctionCallCheckingTests {
     ])
     func rejectsUnsupportedContracts(_ name: String, _ count: Int, _ failures: [String]) throws {
         var registry = Ginger.FunctionRegistry()
-        try registry.register(TypeChecker.checkBuiltinSignature(.init(
+        try registry.register(Ginger.TypeChecker.checkBuiltinSignature(.init(
             name: name, parameterTypes: Array(repeating: "Int", count: count),
             returnType: "Int", failures: failures
         )))
         let args = count == 1 ? "1" : "1, 2"
         let tokens = try Ginger.Lexer.tokenize("var x: Int = \(name)(\(args))")
-        let checked = try TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
+        let checked = try Ginger.TypeChecker.check(Ginger.Parser.parseStatement(tokens), registry: registry)
         #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall(name)) {
             try generateGingerIR(checked)
         }
