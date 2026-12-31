@@ -18,7 +18,9 @@ extension Ginger.IR {
             }
 
             for instruction in program.instructions {
+                
                 switch instruction {
+                    
                 case let .constInt(destination, value):
                     try checkDestination(destination)
                     registers[destination] = .success(value)
@@ -34,6 +36,12 @@ extension Ginger.IR {
                     let left = try read(lhs)
                     let right = try read(rhs)
                     registers[destination] = checkedSub(left, right)
+                    
+                case let .checkedMulInt(destination, lhs, rhs):
+                    try checkDestination(destination)
+                    let left = try read(lhs)
+                    let right = try read(rhs)
+                    registers[destination] = checkedMul(left, right)
 
                 case let .negInt(destination, source):
                     try checkDestination(destination)
@@ -80,6 +88,28 @@ extension Ginger.IR {
                     return .failure(.integerOverflow)
                 }
                 return .success(diff)
+            }
+        }
+        
+        private func checkedMul(
+            _ lhs: Ginger.Result<Ginger.Int>,
+            _ rhs: Ginger.Result<Ginger.Int>
+        ) -> Ginger.Result<Ginger.Int> {
+            switch (lhs, rhs) {
+            case (.failure, _):
+                return lhs
+            case (_, .failure):
+                return rhs
+            case let (.success(left), .success(right)):
+                let (product, overflow) = left.rawValue.multipliedReportingOverflow(
+                    by: right.rawValue
+                )
+                // The product may exceed Int64, so check for overflow
+                // before validating the Ginger.Int range.
+                guard !overflow, let value = Ginger.Int(product) else {
+                    return .failure(.integerOverflow)
+                }
+                return .success(value)
             }
         }
     }

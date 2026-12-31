@@ -15,6 +15,8 @@ struct LLVMIRGenerator {
         let instructions = emitter.lines.joined(separator: "\n")
 
         return """
+        declare { i64, i1 } @llvm.smul.with.overflow.i64(i64, i64)
+
         define i32 @main() {
         entry:
         \(instructions)
@@ -54,6 +56,12 @@ private struct GingerIREmitter {
             let left = try read(lhs)
             let right = try read(rhs)
             values[destination] = emitCheckedSub(left, right)
+        
+        case let .checkedMulInt(destination, lhs, rhs):
+            try checkDestination(destination)
+            let left = try read(lhs)
+            let right = try read(rhs)
+            values[destination] = emitCheckedMul(left, right)
 
         case let .negInt(destination, source):
             try checkDestination(destination)
@@ -107,6 +115,25 @@ private struct GingerIREmitter {
         lines.append("    %too_high\(index) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
         lines.append("    %too_low\(index) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
         lines.append("    %invalid\(index) = or i1 %too_high\(index), %too_low\(index)")
+        lines.append("    br i1 %invalid\(index), label %overflow, label %next\(index)")
+        lines.append("next\(index):")
+
+        return result
+    }
+    
+    private mutating func emitCheckedMul(_ lhs: String, _ rhs: String) -> String {
+        let index = nextIndex
+        nextIndex += 1
+
+        let result = "%product\(index)"
+
+        lines.append("    %mul\(index) = call { i64, i1 } @llvm.smul.with.overflow.i64(i64 \(lhs), i64 \(rhs))")
+        lines.append("    \(result) = extractvalue { i64, i1 } %mul\(index), 0")
+        lines.append("    %overflowed\(index) = extractvalue { i64, i1 } %mul\(index), 1")
+        lines.append("    %too_high\(index) = icmp sgt i64 \(result), \(Ginger.Int.maxValue)")
+        lines.append("    %too_low\(index) = icmp slt i64 \(result), \(Ginger.Int.minValue)")
+        lines.append("    %out_of_range\(index) = or i1 %too_high\(index), %too_low\(index)")
+        lines.append("    %invalid\(index) = or i1 %overflowed\(index), %out_of_range\(index)")
         lines.append("    br i1 %invalid\(index), label %overflow, label %next\(index)")
         lines.append("next\(index):")
 

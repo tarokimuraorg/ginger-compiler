@@ -43,6 +43,10 @@ extension Ginger.IR {
         private static let checkedSubSignature = Ginger.CheckedBuiltinSignature(
             name: "sub", parameterTypes: [.int, .int], returnType: .int, failures: [.integerOverflow]
         )
+        
+        private static let checkedMulSignature = Ginger.CheckedBuiltinSignature(
+            name: "mul", parameterTypes: [.int, .int], returnType: .int, failures: [.integerOverflow]
+        )
 
         private static let negSignature = Ginger.CheckedBuiltinSignature(
             name: "neg", parameterTypes: [.int], returnType: .int, failures: []
@@ -77,6 +81,13 @@ extension Ginger.IR {
                 let rhs = try emit(arguments[1])
                 let destination = allocateRegister()
                 instructions.append(.checkedSubInt(destination: destination, lhs: lhs, rhs: rhs))
+                return destination
+            case Self.checkedMulSignature:
+                try checkArgumentCount()
+                let lhs = try emit(arguments[0])
+                let rhs = try emit(arguments[1])
+                let destination = allocateRegister()
+                instructions.append(.checkedMulInt(destination: destination, lhs: lhs, rhs: rhs))
                 return destination
             case Self.negSignature:
                 try checkArgumentCount()
