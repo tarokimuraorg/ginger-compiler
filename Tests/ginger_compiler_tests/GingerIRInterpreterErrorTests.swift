@@ -25,15 +25,15 @@ struct GingerIRInterpreterErrorTests {
         let add = Ginger.IR.Instruction.checkedAddInt(destination: r2, lhs: r0, rhs: r1)
 
         expectError(.undefinedRegister(r0), instructions: [add])
-        expectError(.undefinedRegister(r0), instructions: [.constInt(destination: r1, value: one), add])
-        expectError(.undefinedRegister(r1), instructions: [.constInt(destination: r0, value: one), add])
+        expectError(.undefinedRegister(r0), instructions: [.constant(destination: r1, value: .int(one)), add])
+        expectError(.undefinedRegister(r1), instructions: [.constant(destination: r0, value: .int(one)), add])
         expectError(.undefinedRegister(r2), instructions: [.storeResult(name: "x", source: r2)])
     }
 
     @Test
     func rejectsRedefinitionBeforeReadingOperands() throws {
         let one = try #require(Ginger.Int(1))
-        let define = Ginger.IR.Instruction.constInt(destination: r0, value: one)
+        let define = Ginger.IR.Instruction.constant(destination: r0, value: .int(one))
 
         expectError(.registerAlreadyDefined(r0), instructions: [define, define])
         expectError(.registerAlreadyDefined(r0), instructions: [
@@ -49,13 +49,13 @@ struct GingerIRInterpreterErrorTests {
         let maximum = try #require(Ginger.Int(9_007_199_254_740_991))
         let one = try #require(Ginger.Int(1))
         let overflow: [Ginger.IR.Instruction] = [
-            .constInt(destination: r0, value: maximum),
-            .constInt(destination: r1, value: one),
+            .constant(destination: r0, value: .int(maximum)),
+            .constant(destination: r1, value: .int(one)),
             .checkedAddInt(destination: r2, lhs: r0, rhs: r1),
         ]
 
         expectError(.registerAlreadyDefined(r2), instructions: overflow + [
-            .constInt(destination: r2, value: one),
+            .constant(destination: r2, value: .int(one)),
         ])
         expectError(.undefinedRegister(r3), instructions: overflow + [
             .checkedAddInt(destination: r4, lhs: r2, rhs: r3),

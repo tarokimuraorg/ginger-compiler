@@ -6,14 +6,14 @@ struct GingerIRInstructionTests {
     func constantPreservesDestinationAndValue(_ rawValue: Swift.Int64) throws {
         let register = Ginger.IR.Register(id: 7)
         let integer = try #require(Ginger.Int(rawValue))
-        let instruction = Ginger.IR.Instruction.constInt(destination: register, value: integer)
+        let instruction = Ginger.IR.Instruction.constant(destination: register, value: .int(integer))
 
-        guard case let .constInt(destination, value) = instruction else {
-            Issue.record("Expected constInt")
+        guard case let .constant(destination, value) = instruction else {
+            Issue.record("Expected constant")
             return
         }
         #expect(destination == register)
-        #expect(value == integer)
+        #expect(value == .int(integer))
     }
 
     @Test(arguments: [0, 1] as [Swift.UInt])

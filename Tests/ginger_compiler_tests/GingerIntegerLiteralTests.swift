@@ -51,7 +51,7 @@ struct GingerIntegerLiteralTests {
         let checked = try Ginger.TypeChecker.check(.variableDeclaration(
             name: "total", typeName: "Int", value: .integer(literal)
         ))
-        guard case let .variableDeclaration(name, .integer(value)) = checked else {
+        guard case let .variableDeclaration(name, .literal(.int(value))) = checked else {
             Issue.record("Expected a checked integer literal")
             return
         }
@@ -88,7 +88,7 @@ struct GingerIntegerLiteralTests {
         let tokens = try Ginger.Lexer.tokenize("var x: Int = " + source)
         let checked = try Ginger.TypeChecker.check(Ginger.Parser.parseStatement(tokens))
         let value = try #require(Ginger.Int(expected))
-        #expect(checked == .variableDeclaration(name: "x", value: .integer(value)))
+        #expect(checked == .variableDeclaration(name: "x", value: .literal(.int(value))))
     }
 
     @Test(arguments: [
@@ -141,8 +141,8 @@ struct GingerIntegerLiteralTests {
         #expect(checked == .variableDeclaration(
             name: "x", value: .addition(
                 signature: add,
-                left: .addition(signature: add, left: .integer(one), right: .integer(two)),
-                right: .integer(three)
+                left: .addition(signature: add, left: .literal(.int(one)), right: .literal(.int(two))),
+                right: .literal(.int(three))
             )
         ))
     }
@@ -162,7 +162,7 @@ struct GingerIntegerLiteralTests {
         let maximum = try #require(Ginger.Int(9_007_199_254_740_991))
         let one = try #require(Ginger.Int(1))
         #expect(checked == .variableDeclaration(
-            name: "x", value: .addition(signature: add, left: .integer(maximum), right: .integer(one))
+            name: "x", value: .addition(signature: add, left: .literal(.int(maximum)), right: .literal(.int(one)))
         ))
         let ir = try LLVMIRGenerator.generate(generateGingerIR(checked))
         #expect(ir.contains("%sum0 = add i64 9007199254740991, 1"))

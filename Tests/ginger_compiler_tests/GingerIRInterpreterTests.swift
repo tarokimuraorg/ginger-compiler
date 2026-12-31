@@ -13,12 +13,12 @@ struct GingerIRInterpreterTests {
     func startsEmptyOnEveryExecution() throws {
         let one = try #require(Ginger.Int(1))
         let program = Ginger.IR.Program(instructions: [
-            .constInt(destination: r0, value: one),
+            .constant(destination: r0, value: .int(one)),
             .storeResult(name: "x", source: r0),
         ])
         let first = try interpreter.execute(program)
-        #expect(first.registers == [r0: .success(one)])
-        #expect(first.bindings == ["x": .success(one)])
+        #expect(first.registers == [r0: .success(.int(one))])
+        #expect(first.bindings == ["x": .success(.int(one))])
 
         let empty = try interpreter.execute(.init(instructions: []))
         #expect(empty.registers.isEmpty)
@@ -39,15 +39,15 @@ struct GingerIRInterpreterTests {
         let b = try #require(Ginger.Int(right))
         let sum = try #require(Ginger.Int(expected))
         let result = try interpreter.execute(.init(instructions: [
-            .constInt(destination: r0, value: a),
-            .constInt(destination: r1, value: b),
+            .constant(destination: r0, value: .int(a)),
+            .constant(destination: r1, value: .int(b)),
             .checkedAddInt(destination: r2, lhs: r0, rhs: r1),
             .storeResult(name: "x", source: r2),
         ]))
 
-        #expect(result.registers == [r0: .success(a), r1: .success(b), r2: .success(sum)])
+        #expect(result.registers == [r0: .success(.int(a)), r1: .success(.int(b)), r2: .success(.int(sum))])
         let x = try #require(result.bindings["x"])
-        #expect(try x.get().rawValue == expected)
+        #expect(try x.get() == .int(sum))
     }
 
     @Test
@@ -57,19 +57,19 @@ struct GingerIRInterpreterTests {
         let three = try #require(Ginger.Int(3))
         let six = try #require(Ginger.Int(6))
         let result = try interpreter.execute(.init(instructions: [
-            .constInt(destination: r0, value: one),
-            .constInt(destination: r1, value: two),
+            .constant(destination: r0, value: .int(one)),
+            .constant(destination: r1, value: .int(two)),
             .checkedAddInt(destination: r2, lhs: r0, rhs: r1),
             .storeResult(name: "x", source: r2),
             .storeResult(name: "first", source: r2),
-            .constInt(destination: r3, value: three),
+            .constant(destination: r3, value: .int(three)),
             .checkedAddInt(destination: r4, lhs: r2, rhs: r3),
             .storeResult(name: "x", source: r4),
         ]))
 
-        #expect(result.registers[r2] == .success(three))
-        #expect(result.registers[r4] == .success(six))
-        #expect(result.bindings == ["first": .success(three), "x": .success(six)])
+        #expect(result.registers[r2] == .success(.int(three)))
+        #expect(result.registers[r4] == .success(.int(six)))
+        #expect(result.bindings == ["first": .success(.int(three)), "x": .success(.int(six))])
     }
 
     @Test
@@ -78,10 +78,10 @@ struct GingerIRInterpreterTests {
         let two = try #require(Ginger.Int(2))
         let four = try #require(Ginger.Int(4))
         let result = try interpreter.execute(.init(instructions: [
-            .constInt(destination: sparse, value: two),
+            .constant(destination: sparse, value: .int(two)),
             .checkedAddInt(destination: r0, lhs: sparse, rhs: sparse),
         ]))
 
-        #expect(result.registers == [sparse: .success(two), r0: .success(four)])
+        #expect(result.registers == [sparse: .success(.int(two)), r0: .success(.int(four))])
     }
 }

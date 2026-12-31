@@ -15,8 +15,8 @@ struct GingerIRProgramTests {
         let r2 = Ginger.IR.Register(id: 2)
         let one = try #require(Ginger.Int(1))
         let two = try #require(Ginger.Int(2))
-        let first = Ginger.IR.Instruction.constInt(destination: r0, value: one)
-        let second = Ginger.IR.Instruction.constInt(destination: r1, value: two)
+        let first = Ginger.IR.Instruction.constant(destination: r0, value: .int(one))
+        let second = Ginger.IR.Instruction.constant(destination: r1, value: .int(two))
         let add = Ginger.IR.Instruction.checkedAddInt(destination: r2, lhs: r0, rhs: r1)
         let store = Ginger.IR.Instruction.storeResult(name: "x", source: r2)
 
@@ -39,10 +39,10 @@ struct GingerIRProgramTests {
         let three = try #require(Ginger.Int(3))
 
         let program = Ginger.IR.Program(instructions: [
-            .constInt(destination: r0, value: one),
-            .constInt(destination: r1, value: two),
+            .constant(destination: r0, value: .int(one)),
+            .constant(destination: r1, value: .int(two)),
             .checkedAddInt(destination: r2, lhs: r0, rhs: r1),
-            .constInt(destination: r3, value: three),
+            .constant(destination: r3, value: .int(three)),
             .checkedAddInt(destination: r4, lhs: r2, rhs: r3),
             .storeResult(name: "x", source: r4),
         ])
