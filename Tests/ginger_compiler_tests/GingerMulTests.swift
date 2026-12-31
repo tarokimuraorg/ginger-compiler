@@ -45,7 +45,7 @@ struct GingerMulTests {
         let result = try Ginger.IR.Interpreter().execute(program)
         let value = try #require(Ginger.Int(expected))
 
-        #expect(result.bindings["x"] == .success(value))
+        #expect(result.bindings["x"] == .success(.int(value)))
     }
 
     // MARK: - 境界値
@@ -70,7 +70,7 @@ struct GingerMulTests {
         let result = try Ginger.IR.Interpreter().execute(program)
         let value = try #require(Ginger.Int(expected))
 
-        #expect(result.bindings["x"] == .success(value))
+        #expect(result.bindings["x"] == .success(.int(value)))
     }
 
     // MARK: - Ginger.Intの値域超過
@@ -166,7 +166,7 @@ struct GingerMulTests {
         let twelve = try #require(Ginger.Int(12))
 
         #expect(result.bindings["x"] == .failure(.integerOverflow))
-        #expect(result.bindings["y"] == .success(twelve))
+        #expect(result.bindings["y"] == .success(.int(twelve)))
     }
 
     // MARK: - 関数の組み合わせ
@@ -197,7 +197,7 @@ struct GingerMulTests {
         let result = try Ginger.IR.Interpreter().execute(program)
         let value = try #require(Ginger.Int(expected))
 
-        #expect(result.bindings["x"] == .success(value))
+        #expect(result.bindings["x"] == .success(.int(value)))
     }
 
     // MARK: - Ginger IR
@@ -214,8 +214,8 @@ struct GingerMulTests {
         let four = try #require(Ginger.Int(4))
 
         #expect(program.instructions == [
-            .constInt(destination: r0, value: three),
-            .constInt(destination: r1, value: four),
+            .constant(destination: r0, value: .int(three)),
+            .constant(destination: r1, value: .int(four)),
             .checkedMulInt(destination: r2, lhs: r0, rhs: r1),
             .storeResult(name: "x", source: r2),
         ])
@@ -274,7 +274,7 @@ struct GingerMulTests {
 
         let one = try #require(Ginger.Int(1))
         let arguments = Array(
-            repeating: Ginger.CheckedExpression.integer(one),
+            repeating: Ginger.CheckedExpression.literal(.int(one)),
             count: count
         )
 

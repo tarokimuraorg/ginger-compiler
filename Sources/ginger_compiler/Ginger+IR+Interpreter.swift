@@ -1,8 +1,8 @@
 extension Ginger.IR {
     struct Interpreter {
         func execute(_ program: Program) throws -> ExecutionResult {
-            var registers: [Register: Ginger.Result<Ginger.Int>] = [:]
-            var bindings: [Swift.String: Ginger.Result<Ginger.Int>] = [:]
+            var registers: [Register: Ginger.Result<Ginger.Value>] = [:]
+            var bindings: [Swift.String: Ginger.Result<Ginger.Value>] = [:]
 
             func checkDestination(_ register: Register) throws {
                 guard registers[register] == nil else {
@@ -10,43 +10,62 @@ extension Ginger.IR {
                 }
             }
 
-            func read(_ register: Register) throws -> Ginger.Result<Ginger.Int> {
+            func read(_ register: Register) throws -> Ginger.Result<Ginger.Value> {
                 guard let result = registers[register] else {
                     throw InterpreterError.undefinedRegister(register)
                 }
                 return result
+            }
+            
+            func readInt(_ register: Register) throws -> Ginger.Result<Ginger.Int> {
+                switch try read(register) {
+                case let .success(.int(value)):
+                    return .success(value)
+
+                case let .success(value):
+                    throw InterpreterError.typeMismatch(
+                        register: register,
+                        expected: .int,
+                        actual: value.type
+                    )
+
+                case let .failure(failure):
+                    return .failure(failure)
+                }
             }
 
             for instruction in program.instructions {
                 
                 switch instruction {
                     
-                case let .constInt(destination, value):
+                case let .constant(destination, value):
                     try checkDestination(destination)
                     registers[destination] = .success(value)
 
                 case let .checkedAddInt(destination, lhs, rhs):
                     try checkDestination(destination)
-                    let left = try read(lhs)
-                    let right = try read(rhs)
-                    registers[destination] = checkedAdd(left, right)
+                    let left = try readInt(lhs)
+                    let right = try readInt(rhs)
+                    registers[destination] = checkedAdd(left, right).map(Ginger.Value.int)
                     
                 case let .checkedSubInt(destination, lhs, rhs):
                     try checkDestination(destination)
-                    let left = try read(lhs)
-                    let right = try read(rhs)
-                    registers[destination] = checkedSub(left, right)
+                    let left = try readInt(lhs)
+                    let right = try readInt(rhs)
+                    registers[destination] = checkedSub(left, right).map(Ginger.Value.int)
                     
                 case let .checkedMulInt(destination, lhs, rhs):
                     try checkDestination(destination)
-                    let left = try read(lhs)
-                    let right = try read(rhs)
-                    registers[destination] = checkedMul(left, right)
+                    let left = try readInt(lhs)
+                    let right = try readInt(rhs)
+                    registers[destination] = checkedMul(left, right).map(Ginger.Value.int)
 
                 case let .negInt(destination, source):
                     try checkDestination(destination)
-                    registers[destination] = try read(source).map(Ginger.Int.init(negating:))
-
+                    registers[destination] = try readInt(source).map {
+                        Ginger.Value.int(Ginger.Int(negating: $0))
+                    }
+                    
                 case let .storeResult(name, source):
                     bindings[name] = try read(source)
                 }

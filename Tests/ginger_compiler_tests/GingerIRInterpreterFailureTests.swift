@@ -21,13 +21,13 @@ struct GingerIRInterpreterFailureTests {
         let a = try #require(Ginger.Int(left))
         let b = try #require(Ginger.Int(right))
         let result = try interpreter.execute(.init(instructions: [
-            .constInt(destination: r0, value: a),
-            .constInt(destination: r1, value: b),
+            .constant(destination: r0, value: .int(a)),
+            .constant(destination: r1, value: .int(b)),
             .checkedAddInt(destination: r2, lhs: r0, rhs: r1),
         ]))
 
-        #expect(result.registers[r0] == .success(a))
-        #expect(result.registers[r1] == .success(b))
+        #expect(result.registers[r0] == .success(.int(a)))
+        #expect(result.registers[r1] == .success(.int(b)))
         #expect(result.registers[r2] == .failure(.integerOverflow))
     }
 
@@ -37,10 +37,10 @@ struct GingerIRInterpreterFailureTests {
         let one = try #require(Ginger.Int(1))
         let negativeOne = try #require(Ginger.Int(-1))
         let result = try interpreter.execute(.init(instructions: [
-            .constInt(destination: r0, value: maximum),
-            .constInt(destination: r1, value: one),
+            .constant(destination: r0, value: .int(maximum)),
+            .constant(destination: r1, value: .int(one)),
             .checkedAddInt(destination: r2, lhs: r0, rhs: r1),
-            .constInt(destination: r3, value: negativeOne),
+            .constant(destination: r3, value: .int(negativeOne)),
             .checkedAddInt(destination: r4, lhs: r2, rhs: r3),
             .checkedAddInt(destination: r5, lhs: r3, rhs: r2),
             .checkedAddInt(destination: r6, lhs: r4, rhs: r5),
@@ -49,7 +49,7 @@ struct GingerIRInterpreterFailureTests {
         for register in [r2, r4, r5, r6] {
             #expect(result.registers[register] == .failure(.integerOverflow))
         }
-        #expect(result.registers[r3] == .success(negativeOne))
+        #expect(result.registers[r3] == .success(.int(negativeOne)))
     }
 
     @Test
@@ -60,12 +60,12 @@ struct GingerIRInterpreterFailureTests {
         let three = try #require(Ginger.Int(3))
         let five = try #require(Ginger.Int(5))
         let result = try interpreter.execute(.init(instructions: [
-            .constInt(destination: r0, value: maximum),
-            .constInt(destination: r1, value: one),
+            .constant(destination: r0, value: .int(maximum)),
+            .constant(destination: r1, value: .int(one)),
             .checkedAddInt(destination: r2, lhs: r0, rhs: r1),
             .storeResult(name: "x", source: r2),
-            .constInt(destination: r3, value: two),
-            .constInt(destination: r4, value: three),
+            .constant(destination: r3, value: .int(two)),
+            .constant(destination: r4, value: .int(three)),
             .checkedAddInt(destination: r5, lhs: r3, rhs: r4),
             .storeResult(name: "y", source: r5),
         ]))
@@ -73,6 +73,6 @@ struct GingerIRInterpreterFailureTests {
         #expect(result.registers[r2] == .failure(.integerOverflow))
         #expect(result.bindings["x"] == .failure(.integerOverflow))
         #expect(result.bindings["missing"] == nil)
-        #expect(result.bindings["y"] == .success(five))
+        #expect(result.bindings["y"] == .success(.int(five)))
     }
 }

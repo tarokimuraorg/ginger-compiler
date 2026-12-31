@@ -35,11 +35,11 @@ struct GingerIRGeneratorTests {
         let first = try Ginger.IR.Generator.generate(checked)
         let one = try integer(1)
         #expect(first.instructions == [
-            .constInt(destination: r(0), value: one),
+            .constant(destination: r(0), value: .int(one)),
             .storeResult(name: "x", source: r(0)),
         ])
         let result = try Ginger.IR.Interpreter().execute(first)
-        #expect(result.bindings == ["x": .success(one)])
+        #expect(result.bindings == ["x": .success(.int(one))])
         _ = try generate(signature + "var y: Int = 2 + 3")
         let repeated = try Ginger.IR.Generator.generate(checked)
         #expect(repeated == first)
@@ -49,45 +49,45 @@ struct GingerIRGeneratorTests {
     func emitsSameCheckedAdd(_ expression: String) throws {
         let program = try generate(signature + "var x: Int = " + expression)
         let expected: [Ginger.IR.Instruction] = try [
-            .constInt(destination: r(0), value: integer(1)),
-            .constInt(destination: r(1), value: integer(2)),
+            .constant(destination: r(0), value: .int(integer(1))),
+            .constant(destination: r(1), value: .int(integer(2))),
             .checkedAddInt(destination: r(2), lhs: r(0), rhs: r(1)),
             .storeResult(name: "x", source: r(2)),
         ]
         #expect(program.instructions == expected)
         let result = try Ginger.IR.Interpreter().execute(program)
         let three = try integer(3)
-        #expect(result.bindings == ["x": .success(three)])
+        #expect(result.bindings == ["x": .success(.int(three))])
     }
 
     @Test(arguments: ["1 + 2 + 3", "add(1, 2) + 3", "add(1 + 2, 3)", "add(add(1, 2), 3)"])
     func emitsLeftSubexpressionFirst(_ expression: String) throws {
         let program = try generate(signature + "var x: Int = " + expression)
         let expected: [Ginger.IR.Instruction] = try [
-            .constInt(destination: r(0), value: integer(1)),
-            .constInt(destination: r(1), value: integer(2)),
+            .constant(destination: r(0), value: .int(integer(1))),
+            .constant(destination: r(1), value: .int(integer(2))),
             .checkedAddInt(destination: r(2), lhs: r(0), rhs: r(1)),
-            .constInt(destination: r(3), value: integer(3)),
+            .constant(destination: r(3), value: .int(integer(3))),
             .checkedAddInt(destination: r(4), lhs: r(2), rhs: r(3)),
             .storeResult(name: "x", source: r(4)),
         ]
         #expect(program.instructions == expected)
         let result = try Ginger.IR.Interpreter().execute(program)
         let six = try integer(6)
-        #expect(result.bindings == ["x": .success(six)])
+        #expect(result.bindings == ["x": .success(.int(six))])
     }
 
     @Test
     func preservesStatementOrderAndNestedRightOperand() throws {
         let program = try generate(signature + "var x: Int = 1 + 2\nvar y: Int = add(3, 4 + 5)")
         let expected: [Ginger.IR.Instruction] = try [
-            .constInt(destination: r(0), value: integer(1)),
-            .constInt(destination: r(1), value: integer(2)),
+            .constant(destination: r(0), value: .int(integer(1))),
+            .constant(destination: r(1), value: .int(integer(2))),
             .checkedAddInt(destination: r(2), lhs: r(0), rhs: r(1)),
             .storeResult(name: "x", source: r(2)),
-            .constInt(destination: r(3), value: integer(3)),
-            .constInt(destination: r(4), value: integer(4)),
-            .constInt(destination: r(5), value: integer(5)),
+            .constant(destination: r(3), value: .int(integer(3))),
+            .constant(destination: r(4), value: .int(integer(4))),
+            .constant(destination: r(5), value: .int(integer(5))),
             .checkedAddInt(destination: r(6), lhs: r(4), rhs: r(5)),
             .checkedAddInt(destination: r(7), lhs: r(3), rhs: r(6)),
             .storeResult(name: "y", source: r(7)),
@@ -96,7 +96,7 @@ struct GingerIRGeneratorTests {
         let result = try Ginger.IR.Interpreter().execute(program)
         let three = try integer(3)
         let twelve = try integer(12)
-        #expect(result.bindings == ["x": .success(three), "y": .success(twelve)])
+        #expect(result.bindings == ["x": .success(.int(three)), "y": .success(.int(twelve))])
     }
 
     @Test(arguments: ["9007199254740991 + 1", "add(9007199254740991, 1)"])
@@ -107,8 +107,8 @@ struct GingerIRGeneratorTests {
         var independent: Int = 3 + 4
         """)
         let expected: [Ginger.IR.Instruction] = try [
-            .constInt(destination: r(0), value: integer(Ginger.Int.maxValue)),
-            .constInt(destination: r(1), value: integer(1)),
+            .constant(destination: r(0), value: .int(integer(Ginger.Int.maxValue))),
+            .constant(destination: r(1), value: .int(integer(1))),
             .checkedAddInt(destination: r(2), lhs: r(0), rhs: r(1)),
             .storeResult(name: "x", source: r(2)),
         ]
@@ -121,7 +121,7 @@ struct GingerIRGeneratorTests {
         #expect(result.bindings == [
             "x": .failure(.integerOverflow),
             "dependent": .failure(.integerOverflow),
-            "independent": .success(seven),
+            "independent": .success(.int(seven)),
         ])
     }
 
@@ -154,7 +154,7 @@ struct GingerIRGeneratorTests {
     func rejectsMalformedCheckedCalls(_ count: Int) throws {
         let registry = try registryWithAdd()
         let add = try #require(registry.lookup("add"))
-        let arguments = Array(repeating: Ginger.CheckedExpression.integer(try integer(1)), count: count)
+        let arguments = Array(repeating: Ginger.CheckedExpression.literal(.int(try integer(1))), count: count)
         let call = Ginger.CheckedExpression.functionCall(signature: add, arguments: arguments)
         let checked = Ginger.CheckedProgram(statements: [.variableDeclaration(name: "x", value: call)])
         #expect(throws: Ginger.IR.GenerationError.argumentCountMismatch(

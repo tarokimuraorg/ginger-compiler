@@ -23,9 +23,9 @@ extension Ginger.IR {
 
         private mutating func emit(_ expression: Ginger.CheckedExpression) throws -> Register {
             switch expression {
-            case let .integer(value):
+            case let .literal(value):
                 let destination = allocateRegister()
-                instructions.append(.constInt(destination: destination, value: value))
+                instructions.append(.constant(destination: destination, value: value))
                 return destination
 
             case let .addition(signature, left, right):

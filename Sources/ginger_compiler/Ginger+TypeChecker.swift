@@ -98,7 +98,7 @@ extension Ginger {
                 guard let value = literal.toInt() else {
                     throw Ginger.TypeCheckError.integerLiteralOutOfRange(literal.spelling)
                 }
-                return .integer(value)
+                return .literal(.int(value))
                 
             case let .addition(left, right):
                 let (signature, operands) = try checkArguments("add", [left, right], registry: registry)

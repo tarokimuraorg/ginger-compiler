@@ -24,7 +24,7 @@ struct GingerFunctionCallCheckingTests {
     }
 
     private func integer(_ value: Int64) throws -> Ginger.CheckedExpression {
-        .integer(try #require(Ginger.Int(value)))
+        .literal(.int(try #require(Ginger.Int(value))))
     }
 
     @Test

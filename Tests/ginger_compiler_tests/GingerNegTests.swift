@@ -21,7 +21,7 @@ struct GingerNegTests {
         let program = try generate(neg + "var x: Int = " + expression)
         let result = try Ginger.IR.Interpreter().execute(program)
         let value = try #require(Ginger.Int(expected))
-        #expect(result.bindings["x"] == .success(value))
+        #expect(result.bindings["x"] == .success(.int(value)))
         let ir = try LLVMIRGenerator.generate(program)
         #expect(ir.contains("sub i64 0, "))
         #expect(!ir.contains("icmp"))
@@ -38,7 +38,7 @@ struct GingerNegTests {
         let result = try Ginger.IR.Interpreter().execute(program)
         if status == 0 {
             let value = try #require(Ginger.Int(Ginger.Int.maxValue - 1))
-            #expect(result.bindings["x"] == .success(value))
+            #expect(result.bindings["x"] == .success(.int(value)))
         } else {
             #expect(result.bindings["x"] == .failure(.integerOverflow))
         }

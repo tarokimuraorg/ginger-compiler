@@ -82,14 +82,14 @@ struct LLVMIRFromGingerIRTests {
         let result = try Ginger.IR.Interpreter().execute(program)
         let three = try #require(Ginger.Int(3))
         let twelve = try #require(Ginger.Int(12))
-        #expect(result.bindings == ["x": .success(three), "y": .success(twelve)])
+        #expect(result.bindings == ["x": .success(.int(three)), "y": .success(.int(twelve))])
     }
 
     @Test
     func isolatesSparseRegistersAndReusesValues() throws {
         let one = try #require(Ginger.Int(1))
         let program = Ginger.IR.Program(instructions: [
-            .constInt(destination: a, value: one),
+            .constant(destination: a, value: .int(one)),
             .checkedAddInt(destination: b, lhs: a, rhs: a),
             .storeResult(name: "x", source: b),
             .checkedAddInt(destination: c, lhs: b, rhs: b),
@@ -108,7 +108,7 @@ struct LLVMIRFromGingerIRTests {
     @Test
     func rejectsUndefinedOperandsAndDuplicateDestinations() throws {
         let one = try #require(Ginger.Int(1))
-        let define = Ginger.IR.Instruction.constInt(destination: a, value: one)
+        let define = Ginger.IR.Instruction.constant(destination: a, value: .int(one))
         let invalid: [Ginger.IR.Instruction] = [
             .checkedAddInt(destination: c, lhs: b, rhs: a),
             .checkedAddInt(destination: c, lhs: a, rhs: b),
@@ -130,7 +130,7 @@ struct LLVMIRFromGingerIRTests {
     func failedGenerationLeavesFilesUntouched() throws {
         let one = try #require(Ginger.Int(1))
         let program = Ginger.IR.Program(instructions: [
-            .constInt(destination: a, value: one),
+            .constant(destination: a, value: .int(one)),
             .checkedAddInt(destination: b, lhs: a, rhs: a),
             .storeResult(name: "x", source: c),
         ])

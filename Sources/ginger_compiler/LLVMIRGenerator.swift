@@ -3,6 +3,11 @@ import Foundation
 enum LLVMIRGenerationError: Swift.Error, Equatable {
     case undefinedRegister(Ginger.IR.Register)
     case registerAlreadyDefined(Ginger.IR.Register)
+    case typeMismatch(
+        register: Ginger.IR.Register,
+        expected: Ginger.`Type`,
+        actual: Ginger.`Type`
+    )
 }
 
 struct LLVMIRGenerator {
@@ -35,40 +40,74 @@ struct LLVMIRGenerator {
 }
 
 private struct GingerIREmitter {
+    
+    private struct LLVMValue {
+        let type: Ginger.`Type`
+        let operand: Swift.String
+    }
+    
     private(set) var lines: [String] = []
-    private var values: [Ginger.IR.Register: String] = [:]
+    private var values: [Ginger.IR.Register: LLVMValue] = [:]
     private var nextIndex = 0
 
     mutating func emit(_ instruction: Ginger.IR.Instruction) throws {
         switch instruction {
-        case let .constInt(destination, value):
+        case let .constant(destination, value):
             try checkDestination(destination)
-            values[destination] = String(value.rawValue)
+
+            switch value {
+            case let .int(integer):
+                values[destination] = LLVMValue(
+                    type: .int,
+                    operand: String(integer.rawValue)
+                )
+
+            case let .float(float):
+                values[destination] = LLVMValue(
+                    type: .float,
+                    operand: String(
+                        format: "0x%016llX",
+                        float.rawValue.bitPattern
+                    )
+                )
+            }
 
         case let .checkedAddInt(destination, lhs, rhs):
             try checkDestination(destination)
-            let left = try read(lhs)
-            let right = try read(rhs)
-            values[destination] = emitCheckedAdd(left, right)
+            let left = try readInt(lhs)
+            let right = try readInt(rhs)
+            values[destination] = LLVMValue(
+                type: .int,
+                operand: emitCheckedAdd(left, right)
+            )
             
         case let .checkedSubInt(destination, lhs, rhs):
             try checkDestination(destination)
-            let left = try read(lhs)
-            let right = try read(rhs)
-            values[destination] = emitCheckedSub(left, right)
-        
+            let left = try readInt(lhs)
+            let right = try readInt(rhs)
+            values[destination] = LLVMValue(
+                type: .int,
+                operand: emitCheckedSub(left, right)
+            )
+            
         case let .checkedMulInt(destination, lhs, rhs):
             try checkDestination(destination)
-            let left = try read(lhs)
-            let right = try read(rhs)
-            values[destination] = emitCheckedMul(left, right)
+            let left = try readInt(lhs)
+            let right = try readInt(rhs)
+            values[destination] = LLVMValue(
+                type: .int,
+                operand: emitCheckedMul(left, right)
+            )
 
         case let .negInt(destination, source):
             try checkDestination(destination)
-            let operand = try read(source)
+            let operand = try readInt(source)
             let result = "%neg\(destination.id)"
             lines.append("    \(result) = sub i64 0, \(operand)")
-            values[destination] = result
+            values[destination] = LLVMValue(
+                type: .int,
+                operand: result
+            )
 
         case let .storeResult(_, source):
             // Native code has no named bindings yet.
@@ -82,11 +121,25 @@ private struct GingerIREmitter {
         }
     }
 
-    private func read(_ register: Ginger.IR.Register) throws -> String {
+    private func read(_ register: Ginger.IR.Register) throws -> LLVMValue {
         guard let value = values[register] else {
             throw LLVMIRGenerationError.undefinedRegister(register)
         }
         return value
+    }
+    
+    private func readInt(_ register: Ginger.IR.Register) throws -> Swift.String {
+        let value = try read(register)
+
+        guard value.type == .int else {
+            throw LLVMIRGenerationError.typeMismatch(
+                register: register,
+                expected: .int,
+                actual: value.type
+            )
+        }
+
+        return value.operand
     }
 
     private mutating func emitCheckedAdd(_ lhs: String, _ rhs: String) -> String {

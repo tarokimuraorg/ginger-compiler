@@ -128,7 +128,7 @@ struct GingerProgramTests {
         let invalid = Ginger.CheckedBuiltinSignature(
             name: "other", parameterTypes: [.int, .int], returnType: .int, failures: [.integerOverflow]
         )
-        let one = Ginger.CheckedExpression.integer(try #require(Ginger.Int(1)))
+        let one = Ginger.CheckedExpression.literal(.int(try #require(Ginger.Int(1))))
         let value = Ginger.CheckedExpression.addition(signature: invalid, left: one, right: one)
         #expect(throws: Ginger.IR.GenerationError.unsupportedFunctionCall("other")) {
             try generateGingerIR(.variableDeclaration(name: "x", value: value))

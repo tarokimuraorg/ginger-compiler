@@ -244,7 +244,7 @@ func typeChecksIntDeclaration() throws {
     let one = try #require(Ginger.Int(1))
     let two = try #require(Ginger.Int(2))
     #expect(checked == .variableDeclaration(
-        name: "x", value: .addition(signature: add, left: .integer(one), right: .integer(two))
+        name: "x", value: .addition(signature: add, left: .literal(.int(one)), right: .literal(.int(two)))
     ))
 }
 
