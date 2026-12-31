@@ -28,6 +28,12 @@ extension Ginger.IR {
                     let left = try read(lhs)
                     let right = try read(rhs)
                     registers[destination] = checkedAdd(left, right)
+                    
+                case let .checkedSubInt(destination, lhs, rhs):
+                    try checkDestination(destination)
+                    let left = try read(lhs)
+                    let right = try read(rhs)
+                    registers[destination] = checkedSub(left, right)
 
                 case let .negInt(destination, source):
                     try checkDestination(destination)
@@ -56,6 +62,24 @@ extension Ginger.IR {
                     return .failure(.integerOverflow)
                 }
                 return .success(sum)
+            }
+        }
+        
+        private func checkedSub(
+            _ lhs: Ginger.Result<Ginger.Int>,
+            _ rhs: Ginger.Result<Ginger.Int>
+        ) -> Ginger.Result<Ginger.Int> {
+            switch (lhs, rhs) {
+            case (.failure, _):
+                return lhs
+            case (_, .failure):
+                return rhs
+            case let (.success(left), .success(right)):
+                // Each operand has at most 53 magnitude bits, so the difference fits in Int64.
+                guard let diff = Ginger.Int(left.rawValue - right.rawValue) else {
+                    return .failure(.integerOverflow)
+                }
+                return .success(diff)
             }
         }
     }
