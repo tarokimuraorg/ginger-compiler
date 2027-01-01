@@ -75,51 +75,16 @@ extension Ginger {
                 }
 
                 // 数値リテラル
-                if isDigit(byte) {
+                if let result = NumericLiteralScanner.scan(bytes, from: position) {
                     let start = position
-
-                    func consumeDigits() {
-                        while position < bytes.count,
-                              isDigit(bytes[position]) {
-                            position += 1
-                        }
-                    }
-
-                    // 整数部
-                    consumeDigits()
-
-                    var isFloat = false
-
-                    // 小数部
-                    if position < bytes.count,
-                       bytes[position] == Swift.UInt8(ascii: ".") {
-                        isFloat = true
-                        position += 1
-                        consumeDigits()
-                    }
-
-                    // 指数部
-                    if position < bytes.count,
-                       bytes[position] == Swift.UInt8(ascii: "e") ||
-                       bytes[position] == Swift.UInt8(ascii: "E") {
-                        isFloat = true
-                        position += 1
-
-                        if position < bytes.count,
-                           bytes[position] == Swift.UInt8(ascii: "+") ||
-                           bytes[position] == Swift.UInt8(ascii: "-") {
-                            position += 1
-                        }
-
-                        consumeDigits()
-                    }
+                    position = result.endPosition
 
                     let spelling = Swift.String(
                         decoding: bytes[start..<position],
                         as: UTF8.self
                     )
 
-                    if isFloat {
+                    if result.isFloat {
                         guard let literal = Ginger.FloatLiteral(
                             spelling: spelling
                         ) else {
