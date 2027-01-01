@@ -1,6 +1,7 @@
 extension Ginger {
     enum ParserError: Error {
-        case expectedInteger
+        case expectedExpression
+        case expectedNumericLiteral
         case unexpectedToken
     }
 }

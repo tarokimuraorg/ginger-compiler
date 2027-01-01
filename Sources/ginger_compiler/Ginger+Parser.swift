@@ -77,7 +77,7 @@ extension Ginger {
             // 初期化式の欠落と、式の先頭にある不正な改行を区別する。
             if current == nil || current == .newline {
                 skipNewlines()
-                throw current == nil ? ParserError.unexpectedToken : ParserError.expectedInteger
+                throw current == nil ? ParserError.unexpectedToken : ParserError.expectedExpression
             }
 
             return .variableDeclaration(
@@ -172,17 +172,24 @@ extension Ginger {
             case let .integer(literal):
                 position += 1
                 return .integer(literal)
+
+            case let .float(literal):
+                position += 1
+                return .float(literal)
+
             case .symbol("("):
                 position += 1
-                let literal = try readNegativeInteger()
+                let literal = try readNegativeNumericLiteral()
                 guard consume() == .symbol(")") else {
                     throw ParserError.unexpectedToken
                 }
                 return literal
+
             case .identifier:
                 return try readFunctionCall()
+
             default:
-                throw ParserError.expectedInteger
+                throw ParserError.expectedExpression
             }
         }
 
@@ -210,18 +217,32 @@ extension Ginger {
         private mutating func readArgument() throws -> Expression {
             // 括弧なしの負数は引数全体に限る。区切りは呼び出し側で検査する。
             if current == .symbol("-") {
-                return try readNegativeInteger()
+                return try readNegativeNumericLiteral()
             }
             return try readExpression()
         }
 
-        private mutating func readNegativeInteger() throws -> Expression {
-            guard consume() == .symbol("-"),
-                  case let .integer(magnitude) = consume(),
-                  let signed = IntegerLiteral(negativeMagnitude: magnitude) else {
-                throw ParserError.expectedInteger
+        private mutating func readNegativeNumericLiteral() throws -> Expression {
+            guard consume() == .symbol("-") else {
+                throw ParserError.expectedNumericLiteral
             }
-            return .integer(signed)
+
+            switch consume() {
+            case let .integer(magnitude):
+                guard let signed = IntegerLiteral(negativeMagnitude: magnitude) else {
+                    throw ParserError.expectedNumericLiteral
+                }
+                return .integer(signed)
+
+            case let .float(magnitude):
+                guard let signed = FloatLiteral(negativeMagnitude: magnitude) else {
+                    throw ParserError.expectedNumericLiteral
+                }
+                return .float(signed)
+
+            default:
+                throw ParserError.expectedNumericLiteral
+            }
         }
     }
 }
