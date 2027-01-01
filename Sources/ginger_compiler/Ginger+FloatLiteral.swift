@@ -42,80 +42,51 @@ extension Ginger {
             _ spelling: Swift.String
         ) -> Bool {
             let bytes = Array(spelling.utf8)
-            var position: Swift.Int = 0
 
-            func consumeDigits() -> Bool {
-                let start = position
-
-                while position < bytes.count,
-                      (Swift.UInt8(ascii: "0")...Swift.UInt8(ascii: "9")).contains(bytes[position]) {
-                    position += 1
-                }
-
-                return position > start
+            guard let result = NumericLiteralScanner.scan(bytes, from: 0),
+                  result.endPosition == bytes.count,
+                  result.isFloat else {
+                return false
             }
 
             let zero = Swift.UInt8(ascii: "0")
 
             // 整数部
-            guard consumeDigits() else {
+            guard result.integerPart.count == 1 ||
+                  bytes[result.integerPart.lowerBound] != zero else {
                 return false
             }
-
-            guard position == 1 || bytes[0] != zero else {
-                return false
-            }
-
-            var hasFraction = false
-            var hasExponent = false
 
             // 小数部
-            if position < bytes.count,
-               bytes[position] == Swift.UInt8(ascii: ".") {
-                hasFraction = true
-                position += 1
-
-                let fractionStart = position
-
-                guard consumeDigits() else {
+            if let fraction = result.fractionPart {
+                guard !fraction.isEmpty else {
                     return false
                 }
 
-                guard position - fractionStart == 1 ||
-                      bytes[position - 1] != zero else {
+                guard fraction.count == 1 ||
+                      bytes[fraction.upperBound - 1] != zero else {
                     return false
                 }
             }
 
             // 指数部
-            if position < bytes.count,
-               bytes[position] == Swift.UInt8(ascii: "e") ||
-               bytes[position] == Swift.UInt8(ascii: "E") {
+            if let exponent = result.exponentPart {
+                guard !exponent.isEmpty else {
+                    return false
+                }
 
                 let nonZeroDigits = Swift.UInt8(ascii: "1")...Swift.UInt8(ascii: "9")
+                let end = result.fractionPart?.upperBound
+                    ?? result.integerPart.upperBound
 
-                guard bytes[..<position].contains(where: {
+                guard bytes[..<end].contains(where: {
                     nonZeroDigits.contains($0)
                 }) else {
                     return false
                 }
-
-                hasExponent = true
-                position += 1
-
-                if position < bytes.count,
-                   bytes[position] == Swift.UInt8(ascii: "+") ||
-                   bytes[position] == Swift.UInt8(ascii: "-") {
-                    position += 1
-                }
-
-                guard consumeDigits() else {
-                    return false
-                }
             }
 
-            return position == bytes.count &&
-                   (hasFraction || hasExponent)
+            return true
         }
     }
 }
