@@ -74,14 +74,44 @@ extension Ginger {
                     continue
                 }
 
-                // 整数
+                // 数値リテラル
                 if isDigit(byte) {
                     let start = position
-                    position += 1
 
-                    while position < bytes.count,
-                          isDigit(bytes[position]) {
+                    func consumeDigits() {
+                        while position < bytes.count,
+                              isDigit(bytes[position]) {
+                            position += 1
+                        }
+                    }
+
+                    // 整数部
+                    consumeDigits()
+
+                    var isFloat = false
+
+                    // 小数部
+                    if position < bytes.count,
+                       bytes[position] == Swift.UInt8(ascii: ".") {
+                        isFloat = true
                         position += 1
+                        consumeDigits()
+                    }
+
+                    // 指数部
+                    if position < bytes.count,
+                       bytes[position] == Swift.UInt8(ascii: "e") ||
+                       bytes[position] == Swift.UInt8(ascii: "E") {
+                        isFloat = true
+                        position += 1
+
+                        if position < bytes.count,
+                           bytes[position] == Swift.UInt8(ascii: "+") ||
+                           bytes[position] == Swift.UInt8(ascii: "-") {
+                            position += 1
+                        }
+
+                        consumeDigits()
                     }
 
                     let spelling = Swift.String(
@@ -89,13 +119,24 @@ extension Ginger {
                         as: UTF8.self
                     )
 
-                    guard let literal = Ginger.IntegerLiteral(
-                        spelling: spelling
-                    ) else {
-                        throw LexerError.invalidInteger(offset: start)
+                    if isFloat {
+                        guard let literal = Ginger.FloatLiteral(
+                            spelling: spelling
+                        ) else {
+                            throw LexerError.invalidFloat(offset: start)
+                        }
+
+                        tokens.append(.float(literal))
+                    } else {
+                        guard let literal = Ginger.IntegerLiteral(
+                            spelling: spelling
+                        ) else {
+                            throw LexerError.invalidInteger(offset: start)
+                        }
+
+                        tokens.append(.integer(literal))
                     }
 
-                    tokens.append(.integer(literal))
                     continue
                 }
 
