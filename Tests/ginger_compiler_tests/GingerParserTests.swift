@@ -30,15 +30,26 @@ struct GingerParserTests {
 
     @Test(arguments: [
         "+ 1", "1 +", "1 + 2 +", "1 + + 2", "1 +\n", "1 +\n2", "\n1 + 2",
-        "(1 + 2)",
     ])
-    func expectsIntegerAtOperandPosition(_ source: String) throws {
+    func expectsExpressionAtOperandPosition(_ source: String) throws {
         let expression = try Ginger.Lexer.tokenize(source)
         let statement = try Ginger.Lexer.tokenize("var x: Int = " + source)
-        #expect(throws: Ginger.ParserError.expectedInteger) {
+        #expect(throws: Ginger.ParserError.expectedExpression) {
             try Ginger.Parser.parseExpression(expression)
         }
-        #expect(throws: Ginger.ParserError.expectedInteger) {
+        #expect(throws: Ginger.ParserError.expectedExpression) {
+            try Ginger.Parser.parseStatement(statement)
+        }
+    }
+
+    @Test
+    func rejectsParenthesizedAddition() throws {
+        let expression = try Ginger.Lexer.tokenize("(1 + 2)")
+        let statement = try Ginger.Lexer.tokenize("var x: Int = (1 + 2)")
+        #expect(throws: Ginger.ParserError.expectedNumericLiteral) {
+            try Ginger.Parser.parseExpression(expression)
+        }
+        #expect(throws: Ginger.ParserError.expectedNumericLiteral) {
             try Ginger.Parser.parseStatement(statement)
         }
     }
@@ -56,8 +67,8 @@ struct GingerParserTests {
     }
 
     @Test
-    func standaloneExpressionRequiresAnIntegerAndRejectsTrailingNewlines() throws {
-        #expect(throws: Ginger.ParserError.expectedInteger) {
+    func rejectsEmptyExpressionAndTrailingNewlines() throws {
+        #expect(throws: Ginger.ParserError.expectedExpression) {
             try Ginger.Parser.parseExpression([])
         }
         let tokens = try Ginger.Lexer.tokenize("1 + 2\r\n")

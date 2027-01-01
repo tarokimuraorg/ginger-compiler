@@ -113,7 +113,7 @@ struct GingerBuiltinSignatureTests {
     @Test
     func rejectsSignatureAsExpression() throws {
         let tokens = try Ginger.Lexer.tokenize("builtin sig f() -> T { failures { Never } }")
-        #expect(throws: Ginger.ParserError.expectedInteger) {
+        #expect(throws: Ginger.ParserError.expectedExpression) {
             try Ginger.Parser.parseExpression(tokens)
         }
     }

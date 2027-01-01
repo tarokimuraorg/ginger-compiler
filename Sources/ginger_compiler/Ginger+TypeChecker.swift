@@ -100,6 +100,12 @@ extension Ginger {
                 }
                 return .literal(.int(value))
                 
+            case let .float(literal):
+                guard let value = literal.toFloat() else {
+                    throw Ginger.TypeCheckError.floatLiteralOutOfRange(literal.spelling)
+                }
+                return .literal(.float(value))
+                
             case let .addition(left, right):
                 let (signature, operands) = try checkArguments("add", [left, right], registry: registry)
                 return .addition(signature: signature, left: operands[0], right: operands[1])
