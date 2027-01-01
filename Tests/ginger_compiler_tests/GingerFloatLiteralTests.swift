@@ -3,8 +3,10 @@ import Testing
 
 struct GingerFloatLiteralTests {
     @Test(arguments: [
-        "0.0", "1.50", "123.456", "0.001", "1e3", "1E+03", "1e-3",
-        "1.5e3", "1.50E-003", "1.5e+3", "1e309", "1e-400"
+        "0.0", "1.5", "123.456", "0.001", "1e3", "1E+03", "1e-3",
+        "1.5e3", "1.5E-003", "1.5e+3", "1e309", "1e-400",
+        "0.5", "1.0", "10.0", "1.01", "1.001", "0.1e3", "0.001E+3",
+        "1.0e3", "1.0e03", "1e03", "1.2e-03", "1.5e+003", "1e0", "1e-000"
     ])
     func preservesSpelling(_ source: String) throws {
         let literal = try #require(Ginger.FloatLiteral(spelling: source))
@@ -20,6 +22,28 @@ struct GingerFloatLiteralTests {
     ])
     func rejectsInvalidSpelling(_ source: String) {
         #expect(Ginger.FloatLiteral(spelling: source) == nil)
+    }
+
+    @Test(arguments: [
+        "00.0", "00.5", "01.5", "000.123", "01e3", "00E-02",
+        "0.00", "1.00", "1.10", "1.010", "1.50", "1.00e3", "1.50E-003",
+        "0e3", "0e0", "0e-3", "0E-3", "0e+003", "0.0e3", "0.0E-3", "0.0e+3"
+    ])
+    func rejectsInvalidZeroSpelling(_ spelling: String) {
+        #expect(Ginger.FloatLiteral(spelling: spelling) == nil)
+
+        let prefix = "// あ\r\nvar x: Float = "
+        #expect(throws: Ginger.LexerError.invalidFloat(offset: prefix.utf8.count)) {
+            _ = try Ginger.Lexer.tokenize(prefix + spelling)
+        }
+    }
+
+    @Test(arguments: ["01.5", "1.00", "0e3", "0.0E-3"])
+    func reportsMagnitudeOffsetAfterMinus(_ spelling: String) {
+        let prefix = "var x: Float = (-"
+        #expect(throws: Ginger.LexerError.invalidFloat(offset: prefix.utf8.count)) {
+            _ = try Ginger.Lexer.tokenize(prefix + spelling + ")")
+        }
     }
 
     @Test func negativeMagnitudePreservesZeroSign() throws {

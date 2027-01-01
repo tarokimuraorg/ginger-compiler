@@ -7,8 +7,8 @@ struct GingerFloatParserTests {
     }
 
     @Test(arguments: [
-        ("1.50", "1.50"), ("1E+03", "1E+03"), ("(-0.0)", "-0.0"),
-        ("(-1.50e-3)", "-1.50e-3"), ("1e309", "1e309"), ("(-1e309)", "-1e309")
+        ("1.05", "1.05"), ("1E+03", "1E+03"), ("(-0.0)", "-0.0"),
+        ("(-1.05e-3)", "-1.05e-3"), ("1e309", "1e309"), ("(-1e309)", "-1e309")
     ])
     func preservesSpelling(_ source: String, _ spelling: String) throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Float = " + source)
@@ -82,7 +82,7 @@ struct GingerFloatLiteralTypeCheckingTests {
         #expect(value.rawValue.bitPattern == expected.bitPattern)
     }
 
-    @Test(arguments: [("1e309", "1e309"), ("(-1.00E+309)", "-1.00E+309")])
+    @Test(arguments: [("1e309", "1e309"), ("(-1.0E+309)", "-1.0E+309")])
     func reportsOriginalOverflowSpelling(_ source: String, _ spelling: String) {
         #expect(throws: Ginger.TypeCheckError.floatLiteralOutOfRange(spelling)) {
             try check("var x: Float = " + source)
