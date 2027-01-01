@@ -50,7 +50,14 @@ extension Ginger {
                 return position > start
             }
 
+            let zero = Swift.UInt8(ascii: "0")
+
+            // 整数部
             guard consumeDigits() else {
+                return false
+            }
+
+            guard position == 1 || bytes[0] != zero else {
                 return false
             }
 
@@ -63,7 +70,14 @@ extension Ginger {
                 hasFraction = true
                 position += 1
 
+                let fractionStart = position
+
                 guard consumeDigits() else {
+                    return false
+                }
+
+                guard position - fractionStart == 1 ||
+                      bytes[position - 1] != zero else {
                     return false
                 }
             }
@@ -72,6 +86,15 @@ extension Ginger {
             if position < bytes.count,
                bytes[position] == Swift.UInt8(ascii: "e") ||
                bytes[position] == Swift.UInt8(ascii: "E") {
+
+                let nonZeroDigits = Swift.UInt8(ascii: "1")...Swift.UInt8(ascii: "9")
+
+                guard bytes[..<position].contains(where: {
+                    nonZeroDigits.contains($0)
+                }) else {
+                    return false
+                }
+
                 hasExponent = true
                 position += 1
 
