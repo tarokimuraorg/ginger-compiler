@@ -7,7 +7,12 @@
 
 extension Ginger {
     struct FloatLiteral: Equatable {
+
         let spelling: Swift.String
+
+        var isZeroLiteral: Bool {
+            spelling == "0.0" || spelling == "-0.0"
+        }
 
         init?(spelling: Swift.String) {
             guard Self.isValidSpelling(spelling) else {

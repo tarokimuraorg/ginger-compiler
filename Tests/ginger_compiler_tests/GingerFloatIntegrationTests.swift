@@ -17,13 +17,13 @@ struct GingerFloatIntegrationTests {
         var zero: Float = (-0.0)
         var tiny: Float = 5e-324
         var huge: Float = 1.7976931348623157e308
-        var under: Float = (-1e-400)
+        var negativeTiny: Float = (-3e-324)
         var tie: Float = 9007199254740995.0
         """)
         let expected: [(String, Double)] = [
             ("x", 1.5), ("y", -2.5), ("z", 0.0012), ("zero", -0.0),
             ("tiny", .leastNonzeroMagnitude), ("huge", .greatestFiniteMagnitude),
-            ("under", -0.0), ("tie", 9007199254740996.0)
+            ("negativeTiny", -Double.leastNonzeroMagnitude), ("tie", 9007199254740996.0)
         ]
         let result = try Ginger.IR.Interpreter().execute(program)
         #expect(result.bindings.count == expected.count)
@@ -50,6 +50,22 @@ struct GingerFloatIntegrationTests {
         """)
         try expectLLVMExit(expected: status) { url in
             try LLVMIRGenerator.write(program, to: url)
+        }
+    }
+
+    @Test func rejectsUnderflowBeforeIRGeneration() {
+        #expect(throws: Ginger.TypeCheckError.floatLiteralUnderflow("1e-400")) {
+            try generate("var x: Float = 0.0\nvar y: Float = 1e-400")
+        }
+    }
+
+    @Test func rejectsUnderflowInFunctionArgument() {
+        let source = """
+        builtin sig identity(Float) -> Float { failures { Never } }
+        var x: Float = identity(-2e-324)
+        """
+        #expect(throws: Ginger.TypeCheckError.floatLiteralUnderflow("-2e-324")) {
+            try generate(source)
         }
     }
 

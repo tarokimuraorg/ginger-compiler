@@ -21,5 +21,6 @@ extension Ginger {
         case initializerTypeMismatch(name: Swift.String, expected: Ginger.`Type`, actual: Ginger.`Type`)
         case integerLiteralOutOfRange(Swift.String)
         case floatLiteralOutOfRange(Swift.String)
+        case floatLiteralUnderflow(Swift.String)
     }
 }

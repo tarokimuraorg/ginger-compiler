@@ -104,6 +104,11 @@ extension Ginger {
                 guard let value = literal.toFloat() else {
                     throw Ginger.TypeCheckError.floatLiteralOutOfRange(literal.spelling)
                 }
+
+                if value.rawValue == 0 && !literal.isZeroLiteral {
+                    throw Ginger.TypeCheckError.floatLiteralUnderflow(literal.spelling)
+                }
+
                 return .literal(.float(value))
                 
             case let .addition(left, right):

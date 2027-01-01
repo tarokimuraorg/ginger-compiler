@@ -8,7 +8,8 @@ struct GingerFloatParserTests {
 
     @Test(arguments: [
         ("1.05", "1.05"), ("1E+03", "1E+03"), ("(-0.0)", "-0.0"),
-        ("(-1.05e-3)", "-1.05e-3"), ("1e309", "1e309"), ("(-1e309)", "-1e309")
+        ("(-1.05e-3)", "-1.05e-3"), ("1e309", "1e309"), ("(-1e309)", "-1e309"),
+        ("1e-400", "1e-400"), ("(-1.0E-0400)", "-1.0E-0400")
     ])
     func preservesSpelling(_ source: String, _ spelling: String) throws {
         let tokens = try Ginger.Lexer.tokenize("var x: Float = " + source)
@@ -68,7 +69,10 @@ struct GingerFloatLiteralTypeCheckingTests {
     @Test(arguments: [
         ("1.5", 1.5), ("1e3", 1000.0), ("(-1.25e-1)", -0.125), ("(-0.0)", -0.0),
         ("1.7976931348623157e308", Double.greatestFiniteMagnitude),
-        ("5e-324", Double.leastNonzeroMagnitude), ("1e-400", 0.0), ("(-1e-400)", -0.0),
+        ("0.0", 0.0), ("5e-324", Double.leastNonzeroMagnitude),
+        ("3e-324", Double.leastNonzeroMagnitude),
+        ("(-3e-324)", -Double.leastNonzeroMagnitude),
+        ("2.48e-324", Double.leastNonzeroMagnitude),
         ("9007199254740993.0", 9007199254740992.0),
         ("9007199254740995.0", 9007199254740996.0)
     ])
@@ -86,6 +90,24 @@ struct GingerFloatLiteralTypeCheckingTests {
     func reportsOriginalOverflowSpelling(_ source: String, _ spelling: String) {
         #expect(throws: Ginger.TypeCheckError.floatLiteralOutOfRange(spelling)) {
             try check("var x: Float = " + source)
+        }
+    }
+
+    @Test(arguments: [
+        ("2e-324", "2e-324"), ("(-2e-324)", "-2e-324"),
+        ("2.47e-324", "2.47e-324"), ("1e-400", "1e-400"),
+        ("(-1e-400)", "-1e-400"), ("(-1.0E-0400)", "-1.0E-0400")
+    ])
+    func reportsOriginalUnderflowSpelling(_ source: String, _ spelling: String) {
+        #expect(throws: Ginger.TypeCheckError.floatLiteralUnderflow(spelling)) {
+            try check("var x: Float = " + source)
+        }
+    }
+
+    @Test func rejectsUnderflowWithoutExponent() {
+        let spelling = "0." + String(repeating: "0", count: 399) + "1"
+        #expect(throws: Ginger.TypeCheckError.floatLiteralUnderflow(spelling)) {
+            try check("var x: Float = " + spelling)
         }
     }
 
