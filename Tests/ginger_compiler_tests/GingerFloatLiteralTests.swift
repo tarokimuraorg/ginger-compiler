@@ -46,6 +46,14 @@ struct GingerFloatLiteralTests {
         }
     }
 
+    @Test(arguments: [("0.0", true), ("1.0", false), ("3e-324", false), ("1e-400", false)])
+    func distinguishesExactZeroFromRoundedZero(_ spelling: String, _ expected: Bool) throws {
+        let literal = try #require(Ginger.FloatLiteral(spelling: spelling))
+        let negative = try #require(Ginger.FloatLiteral(negativeMagnitude: literal))
+        #expect(literal.isZeroLiteral == expected)
+        #expect(negative.isZeroLiteral == expected)
+    }
+
     @Test func negativeMagnitudePreservesZeroSign() throws {
         let zero = try #require(Ginger.FloatLiteral(spelling: "0.0"))
         let negative = try #require(Ginger.FloatLiteral(negativeMagnitude: zero))
