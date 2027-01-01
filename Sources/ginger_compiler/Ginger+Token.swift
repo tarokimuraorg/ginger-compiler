@@ -7,6 +7,7 @@ extension Ginger {
 
         case identifier(Swift.String)
         case integer(Ginger.IntegerLiteral)
+        case float(Ginger.FloatLiteral)
         case symbol(Swift.String)
         case newline
     }
