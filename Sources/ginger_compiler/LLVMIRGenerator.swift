@@ -99,6 +99,15 @@ private struct GingerIREmitter {
                 operand: emitCheckedMul(left, right)
             )
 
+        case let .checkedDivInt(destination, lhs, rhs):
+            try checkDestination(destination)
+            let left = try readInt(lhs)
+            let right = try readInt(rhs)
+            values[destination] = LLVMValue(
+                type: .float,
+                operand: emitCheckedDiv(left, right)
+            )
+
         case let .negInt(destination, source):
             try checkDestination(destination)
             let operand = try readInt(source)
@@ -192,4 +201,30 @@ private struct GingerIREmitter {
 
         return result
     }
+
+    private mutating func emitCheckedDiv(
+        _ lhs: String,
+        _ rhs: String
+    ) -> String {
+        let index = nextIndex
+        nextIndex += 1
+
+        let result = "%quotient\(index)"
+
+        lines.append("    %rhs_zero\(index) = icmp eq i64 \(rhs), 0")
+        lines.append("    br i1 %rhs_zero\(index), label %div_error\(index), label %next\(index)")
+
+        lines.append("div_error\(index):")
+        lines.append("    %lhs_zero\(index) = icmp eq i64 \(lhs), 0")
+        lines.append("    %code\(index) = select i1 %lhs_zero\(index), i32 3, i32 2")
+        lines.append("    ret i32 %code\(index)")
+
+        lines.append("next\(index):")
+        lines.append("    %left\(index) = sitofp i64 \(lhs) to double")
+        lines.append("    %right\(index) = sitofp i64 \(rhs) to double")
+        lines.append("    \(result) = fdiv double %left\(index), %right\(index)")
+
+        return result
+    }
+
 }

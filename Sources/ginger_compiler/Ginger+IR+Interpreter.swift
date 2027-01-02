@@ -60,6 +60,12 @@ extension Ginger.IR {
                     let right = try readInt(rhs)
                     registers[destination] = checkedMul(left, right).map(Ginger.Value.int)
 
+                case let .checkedDivInt(destination, lhs, rhs):
+                    try checkDestination(destination)
+                    let left = try readInt(lhs)
+                    let right = try readInt(rhs)
+                    registers[destination] = checkedDiv(left, right).map(Ginger.Value.float)
+
                 case let .negInt(destination, source):
                     try checkDestination(destination)
                     registers[destination] = try readInt(source).map {
@@ -128,6 +134,35 @@ extension Ginger.IR {
                 guard !overflow, let value = Ginger.Int(product) else {
                     return .failure(.integerOverflow)
                 }
+                return .success(value)
+            }
+        }
+
+        private func checkedDiv(
+            _ lhs: Ginger.Result<Ginger.Int>,
+            _ rhs: Ginger.Result<Ginger.Int>
+        ) -> Ginger.Result<Ginger.Float> {
+            switch (lhs, rhs) {
+            case let (.failure(failure), _):
+                return .failure(failure)
+            case let (_, .failure(failure)):
+                return .failure(failure)
+            case let (.success(left), .success(right)):
+                guard right.rawValue != 0 else {
+                    return .failure(
+                        left.rawValue == 0 ? .indeterminate : .divisionByZero
+                    )
+                }
+
+                let quotient = Swift.Double(left.rawValue)
+                    / Swift.Double(right.rawValue)
+
+                // Dividing two Ginger.Int values with a nonzero
+                // divisor always produces a finite Double.
+                guard let value = Ginger.Float(quotient) else {
+                    preconditionFailure("Expected a finite quotient")
+                }
+
                 return .success(value)
             }
         }
