@@ -33,30 +33,44 @@ extension Ginger {
             )
         }
         
-        private static func checkFailures(_ names: [Swift.String]) throws -> [Ginger.Failure] {
-            guard !names.isEmpty else { throw Ginger.TypeCheckError.emptyFailureList }
+        private static func checkFailures(
+            _ names: [Swift.String]
+        ) throws -> Set<Ginger.Failure> {
+            guard !names.isEmpty else {
+                throw Ginger.TypeCheckError.emptyFailureList
+            }
+
             if names.contains("Never") {
-                guard names.count == 1 else { throw Ginger.TypeCheckError.neverMustBeAlone }
+                guard names.count == 1 else {
+                    throw Ginger.TypeCheckError.neverMustBeAlone
+                }
                 return []
             }
-            
+
             let failures = try names.map { name -> Ginger.Failure in
-                guard name == "IntegerOverflow" else {
+                switch name {
+                case "IntegerOverflow":
+                    return .integerOverflow
+                case "DivisionByZero":
+                    return .divisionByZero
+                case "Indeterminate":
+                    return .indeterminate
+                default:
                     throw Ginger.TypeCheckError.unsupportedFailure(name)
                 }
-                return .integerOverflow
             }
-            
-            var seen = Set<Swift.String>()
-            for name in names {
-                guard seen.insert(name).inserted else {
+
+            var result = Set<Ginger.Failure>()
+
+            for (name, failure) in zip(names, failures) {
+                guard result.insert(failure).inserted else {
                     throw Ginger.TypeCheckError.duplicateFailure(name)
                 }
             }
-            
-            return failures
+
+            return result
         }
-        
+
         private static func checkType(_ name: Swift.String) throws -> Ginger.`Type` {
             
             switch name {

@@ -3,6 +3,6 @@ extension Ginger {
         let name: Swift.String
         let parameterTypes: [Ginger.`Type`]
         let returnType: Ginger.`Type`
-        let failures: [Ginger.Failure]
+        let failures: Set<Ginger.Failure>
     }
 }
