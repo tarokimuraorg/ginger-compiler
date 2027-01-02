@@ -48,6 +48,13 @@ extension Ginger.IR {
             name: "mul", parameterTypes: [.int, .int], returnType: .int, failures: [.integerOverflow]
         )
 
+        private static let checkedDivSignature = Ginger.CheckedBuiltinSignature(
+            name: "div",
+            parameterTypes: [.int, .int],
+            returnType: .float,
+            failures: [.divisionByZero, .indeterminate]
+        )
+
         private static let negSignature = Ginger.CheckedBuiltinSignature(
             name: "neg", parameterTypes: [.int], returnType: .int, failures: []
         )
@@ -68,6 +75,7 @@ extension Ginger.IR {
             }
             
             switch signature {
+
             case Self.checkedAddSignature:
                 try checkArgumentCount()
                 let lhs = try emit(arguments[0])
@@ -75,6 +83,7 @@ extension Ginger.IR {
                 let destination = allocateRegister()
                 instructions.append(.checkedAddInt(destination: destination, lhs: lhs, rhs: rhs))
                 return destination
+
             case Self.checkedSubSignature:
                 try checkArgumentCount()
                 let lhs = try emit(arguments[0])
@@ -82,6 +91,7 @@ extension Ginger.IR {
                 let destination = allocateRegister()
                 instructions.append(.checkedSubInt(destination: destination, lhs: lhs, rhs: rhs))
                 return destination
+
             case Self.checkedMulSignature:
                 try checkArgumentCount()
                 let lhs = try emit(arguments[0])
@@ -89,12 +99,22 @@ extension Ginger.IR {
                 let destination = allocateRegister()
                 instructions.append(.checkedMulInt(destination: destination, lhs: lhs, rhs: rhs))
                 return destination
+
+            case Self.checkedDivSignature:
+                try checkArgumentCount()
+                let lhs = try emit(arguments[0])
+                let rhs = try emit(arguments[1])
+                let destination = allocateRegister()
+                instructions.append(.checkedDivInt(destination: destination, lhs: lhs, rhs: rhs))
+                return destination
+
             case Self.negSignature:
                 try checkArgumentCount()
                 let source = try emit(arguments[0])
                 let destination = allocateRegister()
                 instructions.append(.negInt(destination: destination, source: source))
                 return destination
+
             default:
                 throw GenerationError.unsupportedFunctionCall(signature.name)
             }
